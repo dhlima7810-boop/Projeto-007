@@ -1052,18 +1052,64 @@
   const TEAM = [['Dir. Vale', 'Operações', 'Define as operações da semana e acompanha a sua constância.'],
     ['Ag. Lira', 'Inteligência', 'Lê os seus relatórios de esforço e ajusta repetições e séries.'],
     ['Dra. Sena', 'Equipe médica', 'Lembra: técnica, descanso, comida e sono. Dor não faz parte do treino.']];
-  $('#credFile').addEventListener('change', (e) => {
-    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-    const img = new Image(), url = URL.createObjectURL(f);
-    img.onload = () => {
-      const W = 300, H = 400, c = document.createElement('canvas'); c.width = W; c.height = H;
-      const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
-      c.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(url);
-      const s = st2(); s.profile = s.profile || {}; s.profile.photo = c.toDataURL('image/jpeg', 0.82); save2();
-      renderAgent(); toast('Foto colocada na credencial.');
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); toast('Não deu para abrir essa imagem.'); };
-    img.src = url;
+  /* foto da credencial: abre a imagem (corrigindo a rotação), deixa enquadrar arrastando e com zoom, e guarda pequena */
+  async function loadPhoto(f) {
+    const heic = /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name || '');
+    try { if (window.createImageBitmap) return await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (_) {}
+    const url = await new Promise((res, rej) => { const rd = new FileReader(); rd.onload = () => res(rd.result); rd.onerror = rej; rd.readAsDataURL(f); });
+    return await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error(heic ? 'heic' : 'decode')); im.src = url; })
+      .catch((e) => { throw new Error(heic ? 'heic' : e.message); });
+  }
+  const PE = { img: null, z: 1, x: 0, y: 0 };
+  function peDraw() {
+    const cv = $('#peCanvas'), g = cv.getContext('2d'), W = cv.width, H = cv.height, im = PE.img; if (!im) return;
+    const base = Math.max(W / im.width, H / im.height), sc = base * PE.z, w = im.width * sc, h = im.height * sc;
+    PE.x = Math.min(0, Math.max(W - w, PE.x)); PE.y = Math.min(0, Math.max(H - h, PE.y));
+    g.fillStyle = '#111'; g.fillRect(0, 0, W, H); g.drawImage(im, PE.x, PE.y, w, h);
+  }
+  function peOpen(im) {
+    PE.img = im; PE.z = 1; const cv = $('#peCanvas'), W = cv.width, H = cv.height, base = Math.max(W / im.width, H / im.height);
+    PE.x = (W - im.width * base) / 2; PE.y = (H - im.height * base) / 4; // rosto costuma ficar na parte de cima
+    $('#peZoom').value = 1; $('#photoEd').hidden = false; peDraw(); $('#peOk').focus();
+  }
+  function peClose() { $('#photoEd').hidden = true; PE.img = null; $('#credFile').closest('label').focus(); }
+  (() => {
+    const cv = $('#peCanvas'); let drag = null; const pts = new Map(); let pinch = null;
+    const k = () => cv.width / cv.getBoundingClientRect().width;
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, px: PE.x, py: PE.y };
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: PE.z }; } });
+    cv.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; zoomTo(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d); return; }
+      if (drag) { PE.x = drag.px + (e.clientX - drag.x) * k(); PE.y = drag.py + (e.clientY - drag.y) * k(); peDraw(); }
+    });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) drag = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomTo(PE.z * (e.deltaY < 0 ? 1.08 : 0.93)); }, { passive: false });
+    function zoomTo(z) {
+      const W = cv.width, H = cv.height, im = PE.img; if (!im) return; z = Math.max(1, Math.min(4, z));
+      const base = Math.max(W / im.width, H / im.height), cx = (W / 2 - PE.x) / (base * PE.z), cy = (H / 2 - PE.y) / (base * PE.z);
+      PE.z = z; PE.x = W / 2 - cx * base * z; PE.y = H / 2 - cy * base * z; $('#peZoom').value = z; peDraw();
+    }
+    $('#peZoom').addEventListener('input', (e) => zoomTo(+e.target.value));
+    $('#peCancel').addEventListener('click', peClose);
+    $('#photoEd').addEventListener('keydown', (e) => { if (e.key === 'Escape') peClose(); });
+    $('#peOk').addEventListener('click', () => {
+      const out = document.createElement('canvas'); out.width = 300; out.height = 400;
+      out.getContext('2d').drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, 300, 400);
+      const s = st2(); s.profile = s.profile || {};
+      let q = 0.85, data = out.toDataURL('image/jpeg', q);
+      while (data.length > 90000 && q > 0.4) { q -= 0.1; data = out.toDataURL('image/jpeg', q); }
+      s.profile.photo = data; save2(); peClose(); renderAgent(); toast('Foto colocada na credencial.');
+    });
+  })();
+  $('#credFile').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    try { const im = await loadPhoto(f); e.target.value = ''; peOpen(im); }
+    catch (err) {
+      e.target.value = '';
+      toast(err.message === 'heic' ? 'Essa foto está em HEIC, que o navegador não abre. Use um print da foto ou mude a câmera para JPG.' : 'Não deu para abrir essa imagem. Tente outra foto ou um print dela.');
+    }
   });
   $('#credDel').addEventListener('click', () => { const s = st2(); if (s.profile) delete s.profile.photo; save2(); renderAgent(); toast('Foto removida.'); $('#credFile').focus(); });
   function renderAgent() {

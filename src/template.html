@@ -703,6 +703,15 @@
 
 <div class="wipe" id="wipe" aria-hidden="true"><i></i></div>
 <div class="atk" id="atk" role="alert" aria-label="Alerta da LETARGO" hidden></div>
+<div class="pe" id="photoEd" role="dialog" aria-modal="true" aria-labelledby="peT" hidden>
+  <div class="pe-box">
+    <h3 id="peT">Enquadre a foto</h3>
+    <p class="st-line">Arraste para posicionar o rosto. Use dois dedos ou a barra para dar zoom.</p>
+    <div class="pe-frame"><canvas id="peCanvas" width="600" height="800" aria-label="Prévia da foto"></canvas><i class="pe-guide" aria-hidden="true"></i></div>
+    <label class="pe-zoom"><span>Zoom</span><input type="range" id="peZoom" min="1" max="4" step="0.01" value="1"></label>
+    <div class="plan-actions"><button class="btn btn-gold" type="button" id="peOk"><span>Usar esta foto</span></button><button class="btn btn-ghost" type="button" id="peCancel">Cancelar</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
