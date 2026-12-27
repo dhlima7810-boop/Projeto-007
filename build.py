@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Monta protocolo-007/index.html (arquivo único, fontes embutidas, funciona offline)."""
+"""Monta index.html (arquivo único, fontes embutidas, funciona offline)."""
 import base64, pathlib
 root = pathlib.Path(__file__).parent
 src = root / "src"

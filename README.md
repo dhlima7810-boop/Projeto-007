@@ -4,8 +4,8 @@ Treino em casa, só com o peso do corpo e sem aparelhos, apresentado como uma op
 
 ## Abrir
 
-- **No computador ou no celular:** abra `protocolo-007/index.html` no navegador. Não precisa instalar nada nem ter internet.
-- **Instalar na tela inicial, como um app:** publique a pasta `protocolo-007` num endereço `https`, como o GitHub Pages. Abra o endereço no celular e:
+- **No computador ou no celular:** abra `index.html` no navegador. Não precisa instalar nada nem ter internet.
+- **Instalar na tela inicial, como um app:** publique este repositório num endereço `https`, como o GitHub Pages (Settings, Pages, branch `main`, pasta raiz). O endereço fica `https://dhlima7810-boop.github.io/Projeto-007/`. Abra o endereço no celular e:
   - Android (Chrome): menu ⋮, **Instalar app**;
   - iPhone (Safari): **Compartilhar**, **Adicionar à Tela de Início**.
 
@@ -45,9 +45,9 @@ Treino em casa, só com o peso do corpo e sem aparelhos, apresentado como uma op
 ## Trocar as demonstrações por vídeos reais
 
 As demonstrações são animações feitas em código. Para usar um vídeo filmado:
-1. coloque o arquivo na pasta, por exemplo `protocolo-007/videos/flexao.mp4`;
+1. coloque o arquivo na pasta, por exemplo `videos/flexao.mp4`;
 2. em `src/content.js`, no exercício, acrescente `video: 'videos/flexao.mp4'`;
-3. rode `python3 protocolo-007/build.py`.
+3. rode `python3 build.py`.
 
 A página do exercício passa a mostrar o vídeo no lugar da animação. Para o app instalado continuar funcionando sem internet, acrescente o vídeo também à lista `FILES` em `sw.js`.
 
@@ -63,7 +63,7 @@ Depois de editar, rode o build.
 ## Desenvolvimento
 
 ```bash
-python3 protocolo-007/build.py   # junta src/ e as fontes em index.html
+python3 build.py   # junta src/ e as fontes em index.html
 ```
 
 | Arquivo | O que faz |
@@ -85,10 +85,10 @@ Fontes embutidas (licença OFL): Cormorant Garamond, Barlow Condensed e Inter.
 ### Testes
 
 ```bash
-node protocolo-007/tests/gerador.test.js   # regras do gerador em mais de 500 mil perfis
-node protocolo-007/tests/fases.test.js
-node protocolo-007/tests/vilao.test.js
-NODE_PATH=$(npm root -g) node protocolo-007/tests/e2e.test.js   # de ponta a ponta, no celular e no computador (Playwright)
+node tests/gerador.test.js   # regras do gerador em mais de 500 mil perfis
+node tests/fases.test.js
+node tests/vilao.test.js
+NODE_PATH=$(npm root -g) node tests/e2e.test.js   # de ponta a ponta, no celular e no computador (Playwright)
 ```
 
 O teste de ponta a ponta faz o caminho completo:
