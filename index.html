@@ -1287,6 +1287,14 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
 .pe-guide { position: absolute; left: 22%; right: 22%; top: 12%; height: 52%; border: 1.5px dashed rgba(232,230,223,.55); border-radius: 50%; pointer-events: none; }
 .pe-zoom { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; } .pe-zoom input { flex: 1; accent-color: var(--gold); }
 
+/* ===== botão de som da abertura ===== */
+.snd-btn { position: absolute; z-index: 4; left: max(16px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-family: var(--cond); font-weight: 500; letter-spacing: .16em; text-transform: uppercase; font-size: .9rem; color: var(--ivory-dim); border: 1px solid var(--line); background: rgba(9,9,9,.5); cursor: pointer; transition: color .3s, border-color .3s; }
+.snd-btn .ic { width: 18px; height: 18px; } .snd-btn .i-on { display: none; }
+.snd-btn.on { color: var(--gold-hi); border-color: rgba(184,154,85,.6); } .snd-btn.on .i-on { display: inline; } .snd-btn.on .i-off { display: none; }
+.snd-btn.ask { color: var(--ivory); border-color: var(--gold); animation: sndAsk 1.6s ease-in-out infinite; }
+@keyframes sndAsk { 50% { box-shadow: 0 0 0 6px rgba(184,154,85,.18); } }
+@media (prefers-reduced-motion: reduce) { .snd-btn.ask { animation: none; } }
+
 </style>
 </head>
 <body>
@@ -1312,6 +1320,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9.5l5 5M22 9.5l-5 5"/></symbol>
   <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 6l8 6-8 6zM17 6v12"/></symbol>
 </svg>
 
@@ -1328,6 +1338,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
       <p class="subline">Uma missão começa quando você decide avançar.</p>
       <button class="btn btn-gold" id="startBtn" type="button"><span>Iniciar operação</span><svg class="ic"><use href="#i-arrow"/></svg></button>
     </div>
+    <button class="snd-btn" id="sndBtn" type="button" aria-pressed="false" aria-label="Ligar a música"><svg class="ic i-on"><use href="#i-vol"/></svg><svg class="ic i-off"><use href="#i-mute"/></svg><span>Som</span></button>
     <button class="skip-btn" id="skipBtn" type="button"><svg class="ic"><use href="#i-skip"/></svg><span>Pular abertura</span></button>
     <noscript><p class="noscript">O PROTOCOLO 007 precisa de JavaScript para funcionar.</p></noscript>
   </section>
@@ -1746,6 +1757,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
       <label class="st-row"><span>Reduzir animações (vale ao reabrir o app)</span><input type="checkbox" id="stCalm"></label>
       <h3 class="sec-t">Abertura</h3>
       <label class="st-row"><span>Pular a abertura ao abrir o app</span><input type="checkbox" id="stSkip"></label>
+      <label class="st-row"><span>Música na abertura</span><input type="checkbox" id="stMusic"></label>
       <h3 class="sec-t">Dados</h3>
       <p class="st-line">Tudo fica salvo só neste aparelho. Exporte para guardar uma cópia ou passar para outro aparelho.</p>
       <div class="plan-actions">
@@ -4366,7 +4378,29 @@ const Opening = (() => {
   if (reduced) { Opening.still(Opening.T.title + 1); showTitle(); } else { Opening.play(); }
   skipBtn.addEventListener('click', () => Opening.skip());
   addEventListener('keydown', (e) => { if (current === 'opening' && !Opening.isDone() && (e.key === 'Escape' || e.key === 'Enter')) Opening.skip(); });
-  $('#startBtn').addEventListener('click', () => { Opening.stop(); if (st2().plan) go('central'); else startOnboard(); });
+  $('#startBtn').addEventListener('click', () => { Opening.stop(); musicStop(1600); if (st2().plan) go('central'); else startOnboard(); });
+
+  /* música da abertura: "Covert Operations", de artisticdude (OpenGameArt, CC0).
+     O navegador só deixa tocar som depois de um toque; se bloquear, aparece o botão de som. */
+  const music = new Audio('abertura.mp3'); music.loop = true; music.preload = 'auto'; music.volume = 0;
+  let musicOn = false, fadeT = 0;
+  function fadeTo(v, ms, done) {
+    clearInterval(fadeT); const v0 = music.volume, t0 = performance.now();
+    fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { music.volume = v0 + (v - v0) * k; } catch (_) {} if (k >= 1) { clearInterval(fadeT); if (done) done(); } }, 40);
+  }
+  function setSnd(on) { const b = $('#sndBtn'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Desligar a música' : 'Ligar a música'); b.classList.toggle('on', on); }
+  function musicPlay() {
+    if (musicOn || current !== 'opening' || !prefs().music) return;
+    music.play().then(() => { musicOn = true; setSnd(true); fadeTo(0.85, 1800); }).catch(() => { setSnd(false); $('#sndBtn').classList.add('ask'); });
+  }
+  function musicStop(ms = 1200) { if (!musicOn) return; musicOn = false; setSnd(false); fadeTo(0, ms, () => music.pause()); }
+  $('#sndBtn').addEventListener('click', (e) => {
+    e.stopPropagation(); $('#sndBtn').classList.remove('ask');
+    if (musicOn) { musicStop(500); prefs().music = false; save2(); } else { prefs().music = true; save2(); musicPlay(); }
+  });
+  $('#opening').addEventListener('pointerdown', (e) => { if (!e.target.closest('#startBtn, #sndBtn')) musicPlay(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (musicOn) music.pause(); } else if (musicOn && current === 'opening') music.play().catch(() => {}); });
+  setTimeout(() => { if (current === 'opening') { setSnd(false); musicPlay(); } }, 0);
 
   /* ---------- recrutamento: perguntas, uma por tela ---------- */
   const KEY2 = 'p007.v2';
@@ -4954,7 +4988,7 @@ const Opening = (() => {
   const TABS = ['central', 'trainings', 'library', 'progress', 'agent'];
   const TAB_OF = { central: 'central', trainings: 'trainings', library: 'library', progress: 'progress', agent: 'agent', plan: 'agent', phase: 'agent', threat: 'central', lieutenant: 'central', intercept: 'central', victory: 'central' };
   let lastTab = 'central';
-  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false }, s.prefs || {}); return s.prefs; }
+  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false, music: true }, s.prefs || {}); return s.prefs; }
   const timeTxt = () => { const [h, m] = prefs().time.split(':'); return m === '00' ? `${+h}h` : `${+h}h${m}`; };
   const dayIdx = (d = new Date()) => (d.getDay() + 6) % 7;
   const ymd = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -5513,11 +5547,11 @@ const Opening = (() => {
     const s = st2(), plan = s.plan, pr = prefs();
     $('#stPlan').textContent = plan ? `Em uso: ${plan.custom ? 'Plano completo (o seu treino com o melhor do plano gerado)' : 'Plano gerado pelas suas respostas'} · Fase ${plan.phase || 1} de 3.` : 'Nenhum plano ainda.';
     $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.` : '';
-    $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip;
+    $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip; $('#stMusic').checked = pr.music;
     $('#stSnd').checked = pr.snd; $('#stCalm').checked = pr.calm; $('#stRest').value = String(pr.rest);
   }
   $('#stTime').addEventListener('change', (e) => { if (e.target.value) { prefs().time = e.target.value; save2(); toast(`Horário: ${timeTxt()}.`); } });
-  [['#stVib', 'vib'], ['#stWake', 'wake'], ['#stSkip', 'skip'], ['#stSnd', 'snd'], ['#stCalm', 'calm']].forEach(([sel, k]) => $(sel).addEventListener('change', (e) => { prefs()[k] = e.target.checked; save2(); }));
+  [['#stVib', 'vib'], ['#stWake', 'wake'], ['#stSkip', 'skip'], ['#stSnd', 'snd'], ['#stCalm', 'calm'], ['#stMusic', 'music']].forEach(([sel, k]) => $(sel).addEventListener('change', (e) => { prefs()[k] = e.target.checked; save2(); }));
   $('#stRest').addEventListener('change', (e) => { prefs().rest = +e.target.value; save2(); });
   $('#stCombined').addEventListener('click', useCombined);
   $('#stRedo').addEventListener('click', startOnboard);

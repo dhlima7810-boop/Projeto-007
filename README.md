@@ -108,3 +108,7 @@ Altura e peso são opcionais e nunca servem para comparar corpos. Idade, experi�
 
 - Vídeos reais por exercício.
 - Sincronizar o histórico entre aparelhos (hoje fica só no aparelho).
+
+## Música
+
+A música da abertura é **"Covert Operations"**, de artisticdude, publicada no [OpenGameArt](https://opengameart.org/content/covert-operations) sob licença **CC0** (domínio público). O arquivo `abertura.mp3` é essa faixa com volume normalizado e entrada suave.

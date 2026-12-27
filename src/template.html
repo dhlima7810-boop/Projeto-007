@@ -41,6 +41,8 @@
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9.5l5 5M22 9.5l-5 5"/></symbol>
   <symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 6l8 6-8 6zM17 6v12"/></symbol>
 </svg>
 
@@ -57,6 +59,7 @@
       <p class="subline">Uma missão começa quando você decide avançar.</p>
       <button class="btn btn-gold" id="startBtn" type="button"><span>Iniciar operação</span><svg class="ic"><use href="#i-arrow"/></svg></button>
     </div>
+    <button class="snd-btn" id="sndBtn" type="button" aria-pressed="false" aria-label="Ligar a música"><svg class="ic i-on"><use href="#i-vol"/></svg><svg class="ic i-off"><use href="#i-mute"/></svg><span>Som</span></button>
     <button class="skip-btn" id="skipBtn" type="button"><svg class="ic"><use href="#i-skip"/></svg><span>Pular abertura</span></button>
     <noscript><p class="noscript">O PROTOCOLO 007 precisa de JavaScript para funcionar.</p></noscript>
   </section>
@@ -475,6 +478,7 @@
       <label class="st-row"><span>Reduzir animações (vale ao reabrir o app)</span><input type="checkbox" id="stCalm"></label>
       <h3 class="sec-t">Abertura</h3>
       <label class="st-row"><span>Pular a abertura ao abrir o app</span><input type="checkbox" id="stSkip"></label>
+      <label class="st-row"><span>Música na abertura</span><input type="checkbox" id="stMusic"></label>
       <h3 class="sec-t">Dados</h3>
       <p class="st-line">Tudo fica salvo só neste aparelho. Exporte para guardar uma cópia ou passar para outro aparelho.</p>
       <div class="plan-actions">

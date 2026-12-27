@@ -86,7 +86,29 @@
   if (reduced) { Opening.still(Opening.T.title + 1); showTitle(); } else { Opening.play(); }
   skipBtn.addEventListener('click', () => Opening.skip());
   addEventListener('keydown', (e) => { if (current === 'opening' && !Opening.isDone() && (e.key === 'Escape' || e.key === 'Enter')) Opening.skip(); });
-  $('#startBtn').addEventListener('click', () => { Opening.stop(); if (st2().plan) go('central'); else startOnboard(); });
+  $('#startBtn').addEventListener('click', () => { Opening.stop(); musicStop(1600); if (st2().plan) go('central'); else startOnboard(); });
+
+  /* música da abertura: "Covert Operations", de artisticdude (OpenGameArt, CC0).
+     O navegador só deixa tocar som depois de um toque; se bloquear, aparece o botão de som. */
+  const music = new Audio('abertura.mp3'); music.loop = true; music.preload = 'auto'; music.volume = 0;
+  let musicOn = false, fadeT = 0;
+  function fadeTo(v, ms, done) {
+    clearInterval(fadeT); const v0 = music.volume, t0 = performance.now();
+    fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { music.volume = v0 + (v - v0) * k; } catch (_) {} if (k >= 1) { clearInterval(fadeT); if (done) done(); } }, 40);
+  }
+  function setSnd(on) { const b = $('#sndBtn'); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Desligar a música' : 'Ligar a música'); b.classList.toggle('on', on); }
+  function musicPlay() {
+    if (musicOn || current !== 'opening' || !prefs().music) return;
+    music.play().then(() => { musicOn = true; setSnd(true); fadeTo(0.85, 1800); }).catch(() => { setSnd(false); $('#sndBtn').classList.add('ask'); });
+  }
+  function musicStop(ms = 1200) { if (!musicOn) return; musicOn = false; setSnd(false); fadeTo(0, ms, () => music.pause()); }
+  $('#sndBtn').addEventListener('click', (e) => {
+    e.stopPropagation(); $('#sndBtn').classList.remove('ask');
+    if (musicOn) { musicStop(500); prefs().music = false; save2(); } else { prefs().music = true; save2(); musicPlay(); }
+  });
+  $('#opening').addEventListener('pointerdown', (e) => { if (!e.target.closest('#startBtn, #sndBtn')) musicPlay(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (musicOn) music.pause(); } else if (musicOn && current === 'opening') music.play().catch(() => {}); });
+  setTimeout(() => { if (current === 'opening') { setSnd(false); musicPlay(); } }, 0);
 
   /* ---------- recrutamento: perguntas, uma por tela ---------- */
   const KEY2 = 'p007.v2';
@@ -674,7 +696,7 @@
   const TABS = ['central', 'trainings', 'library', 'progress', 'agent'];
   const TAB_OF = { central: 'central', trainings: 'trainings', library: 'library', progress: 'progress', agent: 'agent', plan: 'agent', phase: 'agent', threat: 'central', lieutenant: 'central', intercept: 'central', victory: 'central' };
   let lastTab = 'central';
-  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false }, s.prefs || {}); return s.prefs; }
+  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false, music: true }, s.prefs || {}); return s.prefs; }
   const timeTxt = () => { const [h, m] = prefs().time.split(':'); return m === '00' ? `${+h}h` : `${+h}h${m}`; };
   const dayIdx = (d = new Date()) => (d.getDay() + 6) % 7;
   const ymd = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -1233,11 +1255,11 @@
     const s = st2(), plan = s.plan, pr = prefs();
     $('#stPlan').textContent = plan ? `Em uso: ${plan.custom ? 'Plano completo (o seu treino com o melhor do plano gerado)' : 'Plano gerado pelas suas respostas'} · Fase ${plan.phase || 1} de 3.` : 'Nenhum plano ainda.';
     $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.` : '';
-    $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip;
+    $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip; $('#stMusic').checked = pr.music;
     $('#stSnd').checked = pr.snd; $('#stCalm').checked = pr.calm; $('#stRest').value = String(pr.rest);
   }
   $('#stTime').addEventListener('change', (e) => { if (e.target.value) { prefs().time = e.target.value; save2(); toast(`Horário: ${timeTxt()}.`); } });
-  [['#stVib', 'vib'], ['#stWake', 'wake'], ['#stSkip', 'skip'], ['#stSnd', 'snd'], ['#stCalm', 'calm']].forEach(([sel, k]) => $(sel).addEventListener('change', (e) => { prefs()[k] = e.target.checked; save2(); }));
+  [['#stVib', 'vib'], ['#stWake', 'wake'], ['#stSkip', 'skip'], ['#stSnd', 'snd'], ['#stCalm', 'calm'], ['#stMusic', 'music']].forEach(([sel, k]) => $(sel).addEventListener('change', (e) => { prefs()[k] = e.target.checked; save2(); }));
   $('#stRest').addEventListener('change', (e) => { prefs().rest = +e.target.value; save2(); });
   $('#stCombined').addEventListener('click', useCombined);
   $('#stRedo').addEventListener('click', startOnboard);
