@@ -132,7 +132,25 @@ const EXTRAS = {
   aquecimento: { name: 'Aquecimento', focus: 'Prepara as articulações antes de qualquer treino', minutes: 4,
     items: [['marcha', 'Marcha no lugar', 60], ['ombros', 'Círculos de ombros', 40], ['quadril', 'Círculos de quadril', 40], ['gatovaca', 'Gato-e-vaca', 40]] },
   alongamento: { name: 'Alongamento', focus: 'Volta à calma e mobilidade', minutes: 6,
-    items: [['peito', 'Alongamento de peito na parede', 30, true], ['posterior', 'Alongamento de posterior de coxa', 40], ['quadriceps', 'Alongamento de quadríceps em pé', 30, true], ['afundobaixo', 'Afundo baixo (flexor do quadril)', 30, true], ['toracica', 'Rotação torácica', 40], ['crianca', 'Postura da criança', 60]] }
+    items: [['peito', 'Alongamento de peito na parede', 30, true], ['posterior', 'Alongamento de posterior de coxa', 40], ['quadriceps', 'Alongamento de quadríceps em pé', 30, true], ['afundobaixo', 'Afundo baixo (flexor do quadril)', 30, true], ['toracica', 'Rotação torácica', 40], ['crianca', 'Postura da criança', 60]] },
+  abdomen: { name: 'Abdômen em 6 min', focus: 'Tronco firme, sem precisar de nada', minutes: 6,
+    items: [['prancha', 'Prancha', 30], ['insetomorto', 'Inseto morto', 40], ['bicicleta', 'Bicicleta no chão', 40], ['pranchalateral', 'Prancha lateral', 20, true], ['canoa', 'Canoa', 20], ['crunch', 'Abdominal curto', 40]] },
+  pernas: { name: 'Pernas em 8 min', focus: 'Coxas, glúteos e panturrilhas', minutes: 8,
+    items: [['agachamento', 'Agachamento livre', 40], ['ponte', 'Ponte de glúteos', 40], ['afundo', 'Afundo alternado', 30, true], ['isometrica', 'Cadeira na parede', 30], ['panturrilha', 'Elevação de panturrilha', 40], ['subida', 'Subida no degrau', 30, true]] },
+  bracos: { name: 'Braços e ombros', focus: 'Peito, ombros e tríceps em circuito curto', minutes: 7,
+    items: [['inclinada', 'Flexão inclinada na cadeira', 40], ['mergulho', 'Mergulho na cadeira', 30], ['pike', 'Pike com mãos na cadeira', 30], ['toque', 'Toque no ombro em prancha', 30], ['ytw', 'Y-T-W em pé', 40]] },
+  postura: { name: 'Postura e costas', focus: 'Para quem passa muito tempo sentado', minutes: 6,
+    items: [['ytw', 'Y-T-W em pé', 40], ['superman', 'Super-homem', 30], ['gatovaca', 'Gato-e-vaca', 40], ['birddog', 'Bird dog', 40], ['toracica', 'Rotação torácica', 30, true], ['crianca', 'Postura da criança', 40]] },
+  folego: { name: 'Fôlego sem impacto', focus: 'Coração acelerado sem pular: bom para apartamento', minutes: 6,
+    items: [['marcha', 'Marcha no lugar', 60], ['boxe', 'Socos no ar', 40], ['escaladorlento', 'Escalador lento', 40], ['agachamento', 'Agachamento livre', 40], ['panturrilha', 'Elevação de panturrilha', 40]] },
+  explosao: { name: 'Explosão 5 min', focus: 'Intenso e com impacto: só com espaço e joelhos em dia', minutes: 5,
+    items: [['polichinelo', 'Polichinelo', 30], ['agachrapido', 'Agachamento rápido', 30], ['escalador', 'Escalador', 30], ['patinador', 'Patinador', 30, true], ['joelhoalto', 'Joelho alto', 30], ['burpee', 'Burpee', 30]] },
+  despertar: { name: 'Despertar', focus: 'Para começar o dia com o corpo acordado', minutes: 5,
+    items: [['marcha', 'Marcha no lugar', 40], ['ombros', 'Círculos de ombros', 30], ['quadril', 'Círculos de quadril', 30], ['gatovaca', 'Gato-e-vaca', 30], ['agachamento', 'Agachamento livre', 30], ['toracica', 'Rotação torácica', 30, true]] },
+  dormir: { name: 'Antes de dormir', focus: 'Alongamento calmo para relaxar', minutes: 6,
+    items: [['crianca', 'Postura da criança', 60], ['posterior', 'Alongamento de posterior de coxa', 40], ['afundobaixo', 'Afundo baixo (flexor do quadril)', 30, true], ['peito', 'Alongamento de peito na parede', 30, true], ['toracica', 'Rotação torácica', 30, true]] },
+  equilibrio: { name: 'Equilíbrio e controle', focus: 'Estabilidade, coordenação e tronco', minutes: 5,
+    items: [['equilibrio', 'Equilíbrio em uma perna', 30, true], ['birddog', 'Bird dog', 40], ['pranchalateral', 'Prancha lateral', 20, true], ['insetomorto', 'Inseto morto', 40]] }
 };
 
 if (typeof module !== 'undefined') module.exports = { CONTENT, EXTRAS };

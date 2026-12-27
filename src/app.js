@@ -188,6 +188,8 @@
   /* ---------- plano gerado ---------- */
   let planTab = 0;
   const ORDER = ['A', 'B', 'AB', 'C', 'D'];
+  // extras: aquecimento, alongamento, rápido (montado do plano) e os demais circuitos curtos de EXTRAS
+  const EXTRA_KEYS = ['aquecimento', 'alongamento', 'rapido', ...Object.keys(EXTRAS).filter((k) => !['aquecimento', 'alongamento'].includes(k))];
   function renderPlan() {
     { const s0 = st2(); if (s0.plan && s0.plan.custom && s0.plan.v < 3) { s0.plan = Combinado.build(); save2(); } }
     const { profile: p, plan } = st2(); if (!plan) return;
@@ -325,8 +327,36 @@
         <span class="wc-body">${Body.svg(Body.muscles(w))}</span>
         <span class="wc-dl"><span><svg class="ic"><use href="#i-clock"/></svg>${w.minutes} min</span><span><svg class="ic"><use href="#i-train"/></svg>${w.items.length} exercícios</span><span><svg class="ic"><use href="#i-layers"/></svg>${sets} séries</span></span>
       </button></li>`; }).join('');
-    $('#xList').innerHTML = ['aquecimento', 'alongamento', 'rapido'].map((k) => tCard(getW(k), '')).join('');
+    $('#xList').innerHTML = EXTRA_KEYS.map((k) => tCard(getW(k), '')).join('');
+    renderDays();
   }
+  /* mudar os dias: cada treino escolhe um dia da semana; o D, opcional, pode ficar sem dia */
+  function renderDays() {
+    const plan = st2().plan; if (!plan) return;
+    const keys = ORDER.filter((k) => plan.workouts[k]);
+    $('#daysGrid').innerHTML = keys.map((k) => {
+      const slot = plan.week.find((x) => x.keys.includes(k)), w = plan.workouts[k], opt = w.optional || k === 'D';
+      const chip = (v, txt, on) => `<label class="de-chip"><input type="radio" name="day-${k}" value="${v}"${on ? ' checked' : ''}><span>${txt}</span></label>`;
+      return `<fieldset class="de-row"><legend><b>Treino ${label(k)}</b> <small>${w.name}</small></legend><div class="de-days">
+        ${Planner.DAY_SHORT.map((d, i) => chip(i, d, slot && slot.day === i)).join('')}${opt ? chip('x', 'Sem dia', !slot) : ''}</div></fieldset>`;
+    }).join('');
+  }
+  $('#daysGrid').addEventListener('change', (e) => {
+    const s = st2(), plan = s.plan; if (!plan || !e.target.name) return;
+    const keys = ORDER.filter((k) => plan.workouts[k]), time = (plan.week[0] && plan.week[0].time) || undefined, pick = {};
+    keys.forEach((k) => { const r = $(`#daysGrid input[name="day-${k}"]:checked`); if (r && r.value !== 'x') pick[k] = +r.value; });
+    const days = [...new Set(Object.values(pick))].sort((a, b) => a - b);
+    plan.week = days.map((d) => Object.assign({ day: d, keys: keys.filter((k) => pick[k] === d) }, time ? { time } : {}));
+    plan.light = []; save2();
+    const k = e.target.name.slice(4), d = pick[k];
+    const back = days.some((x, i) => days.includes((x + 1) % 7) && plan.week[i].keys.some((y) => y !== 'D') && plan.week.find((w) => w.day === (x + 1) % 7).keys.some((y) => y !== 'D'));
+    $('#daysNote').textContent = `${d === undefined ? `Treino ${label(k)} ficou sem dia fixo: faça quando quiser.` : `Treino ${label(k)} agora é ${Planner.DAY_NAMES[d].toLowerCase()}.`}${back ? ' Atenção: há treinos em dias seguidos; se sentir o corpo cansado, deixe um dia de descanso entre eles.' : ''}`;
+    Fx.haptic && Fx.haptic();
+    const keep = document.activeElement && document.activeElement.name ? [document.activeElement.name, document.activeElement.value] : null;
+    renderTrainings(); $('#daysEdit').open = true;
+    if (keep) { const r = $(`#daysGrid input[name="${keep[0]}"][value="${keep[1]}"]`); if (r) r.focus({ preventScroll: true }); }
+  });
+  $('#stDaysBtn').addEventListener('click', () => { go('trainings'); setTimeout(() => { $('#daysEdit').open = true; $('#daysEdit').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); }, 900); });
   function weekNo(plan) { return Math.max(1, Math.floor((Date.now() - (plan.phaseStart || plan.created || Date.now())) / (7 * 864e5)) + 1); }
   let curW = null, curI = 0, xPlayer = null;
   function openWorkout(key) { curW = key; go('workout'); }
@@ -1047,7 +1077,7 @@
   function renderSettings() {
     const s = st2(), plan = s.plan, pr = prefs();
     $('#stPlan').textContent = plan ? `Em uso: ${plan.custom ? 'Plano completo (o seu treino com o melhor do plano gerado)' : 'Plano gerado pelas suas respostas'} · Fase ${plan.phase || 1} de 3.` : 'Nenhum plano ainda.';
-    $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.${plan.custom ? '' : ' Para mudar os dias, refaça as perguntas.'}` : '';
+    $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.` : '';
     $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip;
     $('#stSnd').checked = pr.snd; $('#stCalm').checked = pr.calm; $('#stRest').value = String(pr.rest);
   }

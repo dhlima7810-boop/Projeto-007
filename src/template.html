@@ -213,6 +213,12 @@
         <h2 id="trTitle">Treinos</h2>
       </header>
       <section class="tr-week" aria-labelledby="trWeekT"><h3 class="sec-t" id="trWeekT">Esta semana</h3><ol class="wstrip" id="trWeek"></ol></section>
+      <details class="days-edit" id="daysEdit">
+        <summary><svg class="ic"><use href="#i-clock"/></svg><span>Mudar os dias dos treinos</span><svg class="ic de-chev"><use href="#i-right"/></svg></summary>
+        <p class="de-help">Toque no dia de cada treino. Dois treinos no mesmo dia viram uma sessão só, um depois do outro.</p>
+        <div id="daysGrid"></div>
+        <p class="de-note" id="daysNote" role="status" aria-live="polite"></p>
+      </details>
       <ul class="wcards" id="tList"></ul>
       <h3 class="sec-t">Extras</h3>
       <ul class="tlist" id="xList"></ul>
@@ -444,6 +450,7 @@
       </div>
       <h3 class="sec-t">Dias e horário</h3>
       <p class="st-line" id="stDays"></p>
+      <button class="btn btn-ghost" type="button" id="stDaysBtn">Mudar os dias</button>
       <label class="st-row"><span>Horário do treino</span><input type="time" id="stTime" value="15:00"></label>
       <h3 class="sec-t">Lembrete</h3>
       <p class="st-line">Baixa um arquivo de calendário: abra no celular e os treinos entram na sua agenda, com aviso 10 min antes, toda semana.</p>

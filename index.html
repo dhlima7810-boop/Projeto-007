@@ -1085,6 +1085,32 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
 .medals li.locked .md-ic { opacity: .4; }
 .medals li.locked small, .medals li.locked b { color: var(--ivory-dim); }
 
+/* ===== mudar os dias ===== */
+.days-edit { margin: 14px 0 6px; border-radius: var(--r); background: var(--card); border: 1px solid rgba(232,230,223,.08); box-shadow: inset 0 1px 0 rgba(255,250,235,.06), 0 18px 36px -24px rgba(0,0,0,.9); }
+.days-edit summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 48px; cursor: pointer; list-style: none; font-family: var(--cond); letter-spacing: .12em; text-transform: uppercase; font-size: .86rem; color: var(--gold-hi); }
+.days-edit summary::-webkit-details-marker { display: none; }
+.days-edit summary .ic { width: 18px; height: 18px; }
+.days-edit .de-chev { margin-left: auto; transition: transform .3s var(--out); }
+.days-edit[open] .de-chev { transform: rotate(90deg); }
+.de-help, .de-note { padding: 0 16px; font-size: .86rem; color: var(--ivory-dim); }
+.de-note:empty { display: none; }
+.de-note { padding-bottom: 14px; color: var(--ivory); }
+#daysGrid { display: grid; gap: 12px; padding: 12px 16px; }
+.de-row { border: 0; margin: 0; padding: 0; min-width: 0; }
+.de-row legend { padding: 0 0 6px; font-size: .95rem; }
+.de-row legend small { color: var(--ivory-dim); margin-left: 4px; }
+.de-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.de-chip { position: relative; }
+.de-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.de-chip span { display: grid; place-items: center; min-width: 44px; min-height: 40px; padding: 0 10px; border-radius: 12px; font-family: var(--cond); font-size: .82rem; letter-spacing: .08em; text-transform: uppercase;
+  background: rgba(232,230,223,.04); border: 1px solid rgba(232,230,223,.12); color: var(--ivory-dim); transition: background .25s, color .25s, border-color .25s, transform .2s; }
+.de-chip input:checked + span { background: linear-gradient(180deg, #e6cb8c, #b8954f); color: #17130a; border-color: transparent; font-weight: 600; box-shadow: 0 6px 16px -6px rgba(212,184,114,.6); }
+.de-chip input:focus-visible + span { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.de-chip input:active + span { transform: scale(.94); }
+.de-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.de-chip span { min-width: 0; padding: 0 2px; font-size: .76rem; }
+.de-chip:nth-child(8) { grid-column: span 3; }
+
 </style>
 </head>
 <body>
@@ -1282,6 +1308,12 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
         <h2 id="trTitle">Treinos</h2>
       </header>
       <section class="tr-week" aria-labelledby="trWeekT"><h3 class="sec-t" id="trWeekT">Esta semana</h3><ol class="wstrip" id="trWeek"></ol></section>
+      <details class="days-edit" id="daysEdit">
+        <summary><svg class="ic"><use href="#i-clock"/></svg><span>Mudar os dias dos treinos</span><svg class="ic de-chev"><use href="#i-right"/></svg></summary>
+        <p class="de-help">Toque no dia de cada treino. Dois treinos no mesmo dia viram uma sessão só, um depois do outro.</p>
+        <div id="daysGrid"></div>
+        <p class="de-note" id="daysNote" role="status" aria-live="polite"></p>
+      </details>
       <ul class="wcards" id="tList"></ul>
       <h3 class="sec-t">Extras</h3>
       <ul class="tlist" id="xList"></ul>
@@ -1513,6 +1545,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
       </div>
       <h3 class="sec-t">Dias e horário</h3>
       <p class="st-line" id="stDays"></p>
+      <button class="btn btn-ghost" type="button" id="stDaysBtn">Mudar os dias</button>
       <label class="st-row"><span>Horário do treino</span><input type="time" id="stTime" value="15:00"></label>
       <h3 class="sec-t">Lembrete</h3>
       <p class="st-line">Baixa um arquivo de calendário: abra no celular e os treinos entram na sua agenda, com aviso 10 min antes, toda semana.</p>
@@ -2706,7 +2739,25 @@ const EXTRAS = {
   aquecimento: { name: 'Aquecimento', focus: 'Prepara as articulações antes de qualquer treino', minutes: 4,
     items: [['marcha', 'Marcha no lugar', 60], ['ombros', 'Círculos de ombros', 40], ['quadril', 'Círculos de quadril', 40], ['gatovaca', 'Gato-e-vaca', 40]] },
   alongamento: { name: 'Alongamento', focus: 'Volta à calma e mobilidade', minutes: 6,
-    items: [['peito', 'Alongamento de peito na parede', 30, true], ['posterior', 'Alongamento de posterior de coxa', 40], ['quadriceps', 'Alongamento de quadríceps em pé', 30, true], ['afundobaixo', 'Afundo baixo (flexor do quadril)', 30, true], ['toracica', 'Rotação torácica', 40], ['crianca', 'Postura da criança', 60]] }
+    items: [['peito', 'Alongamento de peito na parede', 30, true], ['posterior', 'Alongamento de posterior de coxa', 40], ['quadriceps', 'Alongamento de quadríceps em pé', 30, true], ['afundobaixo', 'Afundo baixo (flexor do quadril)', 30, true], ['toracica', 'Rotação torácica', 40], ['crianca', 'Postura da criança', 60]] },
+  abdomen: { name: 'Abdômen em 6 min', focus: 'Tronco firme, sem precisar de nada', minutes: 6,
+    items: [['prancha', 'Prancha', 30], ['insetomorto', 'Inseto morto', 40], ['bicicleta', 'Bicicleta no chão', 40], ['pranchalateral', 'Prancha lateral', 20, true], ['canoa', 'Canoa', 20], ['crunch', 'Abdominal curto', 40]] },
+  pernas: { name: 'Pernas em 8 min', focus: 'Coxas, glúteos e panturrilhas', minutes: 8,
+    items: [['agachamento', 'Agachamento livre', 40], ['ponte', 'Ponte de glúteos', 40], ['afundo', 'Afundo alternado', 30, true], ['isometrica', 'Cadeira na parede', 30], ['panturrilha', 'Elevação de panturrilha', 40], ['subida', 'Subida no degrau', 30, true]] },
+  bracos: { name: 'Braços e ombros', focus: 'Peito, ombros e tríceps em circuito curto', minutes: 7,
+    items: [['inclinada', 'Flexão inclinada na cadeira', 40], ['mergulho', 'Mergulho na cadeira', 30], ['pike', 'Pike com mãos na cadeira', 30], ['toque', 'Toque no ombro em prancha', 30], ['ytw', 'Y-T-W em pé', 40]] },
+  postura: { name: 'Postura e costas', focus: 'Para quem passa muito tempo sentado', minutes: 6,
+    items: [['ytw', 'Y-T-W em pé', 40], ['superman', 'Super-homem', 30], ['gatovaca', 'Gato-e-vaca', 40], ['birddog', 'Bird dog', 40], ['toracica', 'Rotação torácica', 30, true], ['crianca', 'Postura da criança', 40]] },
+  folego: { name: 'Fôlego sem impacto', focus: 'Coração acelerado sem pular: bom para apartamento', minutes: 6,
+    items: [['marcha', 'Marcha no lugar', 60], ['boxe', 'Socos no ar', 40], ['escaladorlento', 'Escalador lento', 40], ['agachamento', 'Agachamento livre', 40], ['panturrilha', 'Elevação de panturrilha', 40]] },
+  explosao: { name: 'Explosão 5 min', focus: 'Intenso e com impacto: só com espaço e joelhos em dia', minutes: 5,
+    items: [['polichinelo', 'Polichinelo', 30], ['agachrapido', 'Agachamento rápido', 30], ['escalador', 'Escalador', 30], ['patinador', 'Patinador', 30, true], ['joelhoalto', 'Joelho alto', 30], ['burpee', 'Burpee', 30]] },
+  despertar: { name: 'Despertar', focus: 'Para começar o dia com o corpo acordado', minutes: 5,
+    items: [['marcha', 'Marcha no lugar', 40], ['ombros', 'Círculos de ombros', 30], ['quadril', 'Círculos de quadril', 30], ['gatovaca', 'Gato-e-vaca', 30], ['agachamento', 'Agachamento livre', 30], ['toracica', 'Rotação torácica', 30, true]] },
+  dormir: { name: 'Antes de dormir', focus: 'Alongamento calmo para relaxar', minutes: 6,
+    items: [['crianca', 'Postura da criança', 60], ['posterior', 'Alongamento de posterior de coxa', 40], ['afundobaixo', 'Afundo baixo (flexor do quadril)', 30, true], ['peito', 'Alongamento de peito na parede', 30, true], ['toracica', 'Rotação torácica', 30, true]] },
+  equilibrio: { name: 'Equilíbrio e controle', focus: 'Estabilidade, coordenação e tronco', minutes: 5,
+    items: [['equilibrio', 'Equilíbrio em uma perna', 30, true], ['birddog', 'Bird dog', 40], ['pranchalateral', 'Prancha lateral', 20, true], ['insetomorto', 'Inseto morto', 40]] }
 };
 
 if (typeof module !== 'undefined') module.exports = { CONTENT, EXTRAS };
@@ -3736,6 +3787,8 @@ const Opening = (() => {
   /* ---------- plano gerado ---------- */
   let planTab = 0;
   const ORDER = ['A', 'B', 'AB', 'C', 'D'];
+  // extras: aquecimento, alongamento, rápido (montado do plano) e os demais circuitos curtos de EXTRAS
+  const EXTRA_KEYS = ['aquecimento', 'alongamento', 'rapido', ...Object.keys(EXTRAS).filter((k) => !['aquecimento', 'alongamento'].includes(k))];
   function renderPlan() {
     { const s0 = st2(); if (s0.plan && s0.plan.custom && s0.plan.v < 3) { s0.plan = Combinado.build(); save2(); } }
     const { profile: p, plan } = st2(); if (!plan) return;
@@ -3873,8 +3926,36 @@ const Opening = (() => {
         <span class="wc-body">${Body.svg(Body.muscles(w))}</span>
         <span class="wc-dl"><span><svg class="ic"><use href="#i-clock"/></svg>${w.minutes} min</span><span><svg class="ic"><use href="#i-train"/></svg>${w.items.length} exercícios</span><span><svg class="ic"><use href="#i-layers"/></svg>${sets} séries</span></span>
       </button></li>`; }).join('');
-    $('#xList').innerHTML = ['aquecimento', 'alongamento', 'rapido'].map((k) => tCard(getW(k), '')).join('');
+    $('#xList').innerHTML = EXTRA_KEYS.map((k) => tCard(getW(k), '')).join('');
+    renderDays();
   }
+  /* mudar os dias: cada treino escolhe um dia da semana; o D, opcional, pode ficar sem dia */
+  function renderDays() {
+    const plan = st2().plan; if (!plan) return;
+    const keys = ORDER.filter((k) => plan.workouts[k]);
+    $('#daysGrid').innerHTML = keys.map((k) => {
+      const slot = plan.week.find((x) => x.keys.includes(k)), w = plan.workouts[k], opt = w.optional || k === 'D';
+      const chip = (v, txt, on) => `<label class="de-chip"><input type="radio" name="day-${k}" value="${v}"${on ? ' checked' : ''}><span>${txt}</span></label>`;
+      return `<fieldset class="de-row"><legend><b>Treino ${label(k)}</b> <small>${w.name}</small></legend><div class="de-days">
+        ${Planner.DAY_SHORT.map((d, i) => chip(i, d, slot && slot.day === i)).join('')}${opt ? chip('x', 'Sem dia', !slot) : ''}</div></fieldset>`;
+    }).join('');
+  }
+  $('#daysGrid').addEventListener('change', (e) => {
+    const s = st2(), plan = s.plan; if (!plan || !e.target.name) return;
+    const keys = ORDER.filter((k) => plan.workouts[k]), time = (plan.week[0] && plan.week[0].time) || undefined, pick = {};
+    keys.forEach((k) => { const r = $(`#daysGrid input[name="day-${k}"]:checked`); if (r && r.value !== 'x') pick[k] = +r.value; });
+    const days = [...new Set(Object.values(pick))].sort((a, b) => a - b);
+    plan.week = days.map((d) => Object.assign({ day: d, keys: keys.filter((k) => pick[k] === d) }, time ? { time } : {}));
+    plan.light = []; save2();
+    const k = e.target.name.slice(4), d = pick[k];
+    const back = days.some((x, i) => days.includes((x + 1) % 7) && plan.week[i].keys.some((y) => y !== 'D') && plan.week.find((w) => w.day === (x + 1) % 7).keys.some((y) => y !== 'D'));
+    $('#daysNote').textContent = `${d === undefined ? `Treino ${label(k)} ficou sem dia fixo: faça quando quiser.` : `Treino ${label(k)} agora é ${Planner.DAY_NAMES[d].toLowerCase()}.`}${back ? ' Atenção: há treinos em dias seguidos; se sentir o corpo cansado, deixe um dia de descanso entre eles.' : ''}`;
+    Fx.haptic && Fx.haptic();
+    const keep = document.activeElement && document.activeElement.name ? [document.activeElement.name, document.activeElement.value] : null;
+    renderTrainings(); $('#daysEdit').open = true;
+    if (keep) { const r = $(`#daysGrid input[name="${keep[0]}"][value="${keep[1]}"]`); if (r) r.focus({ preventScroll: true }); }
+  });
+  $('#stDaysBtn').addEventListener('click', () => { go('trainings'); setTimeout(() => { $('#daysEdit').open = true; $('#daysEdit').scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); }, 900); });
   function weekNo(plan) { return Math.max(1, Math.floor((Date.now() - (plan.phaseStart || plan.created || Date.now())) / (7 * 864e5)) + 1); }
   let curW = null, curI = 0, xPlayer = null;
   function openWorkout(key) { curW = key; go('workout'); }
@@ -4595,7 +4676,7 @@ const Opening = (() => {
   function renderSettings() {
     const s = st2(), plan = s.plan, pr = prefs();
     $('#stPlan').textContent = plan ? `Em uso: ${plan.custom ? 'Plano completo (o seu treino com o melhor do plano gerado)' : 'Plano gerado pelas suas respostas'} · Fase ${plan.phase || 1} de 3.` : 'Nenhum plano ainda.';
-    $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.${plan.custom ? '' : ' Para mudar os dias, refaça as perguntas.'}` : '';
+    $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.` : '';
     $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip;
     $('#stSnd').checked = pr.snd; $('#stCalm').checked = pr.calm; $('#stRest').value = String(pr.rest);
   }
