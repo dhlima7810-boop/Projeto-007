@@ -163,7 +163,7 @@ const Globe = (() => {
       ctx.beginPath(); let pen = false;
       P.forEach((p) => { if (p.z > -0.15) { if (pen) ctx.lineTo(p.x, p.y); else { ctx.moveTo(p.x, p.y); pen = true; } } else pen = false; });
       ctx.stroke(); ctx.setLineDash([]);
-      if (!o.reduced) { const i = Math.floor(((t * 0.45) % 1) * (P.length - 1)), p = P[i]; if (p.z > -0.15) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * dpr, 0, Math.PI * 2); ctx.fillStyle = '#fff3cf'; ctx.fill(); } }
+      if (!o.reduced) { const i = Math.floor(((((t * 0.45) % 1) + 1) % 1) * (P.length - 1)), p = P[i]; if (p && p.z > -0.15) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * dpr, 0, Math.PI * 2); ctx.fillStyle = '#fff3cf'; ctx.fill(); } }
     }
 
     // arrastar para girar

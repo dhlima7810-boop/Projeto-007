@@ -45,7 +45,7 @@
     dock.hidden = !tab; document.body.classList.toggle('has-dock', !!tab);
     $$('.dock button[data-go]').forEach((b) => { if (b.dataset.go === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     window.scrollTo(0, 0);
-    if (name !== 'exercise') stopDemo(); if (name !== 'run') stopRun(); if (name === 'run') renderRun(); if (name === 'plan') renderPlan(); if (name === 'central') renderCentral(); if (name === 'library') renderLibrary(); if (name === 'progress') renderProgress(); if (name === 'agent') renderAgent(); if (name === 'settings') renderSettings(); if (name === 'phase') renderPhase(); if (name === 'threat') renderThreat(); if (name === 'lieutenant') renderLieutenant(); if (name === 'intercept') renderIntercept(); if (name === 'victory') renderVictory(); if (name === 'trainings') renderTrainings(); if (name === 'workout') renderWorkout(); if (name === 'exercise') renderExercise(); if (name === 'hq') renderHQ(); if (name === 'mission') renderMission(); if (name === 'report') renderReport();
+    if (name !== 'exercise') stopDemo(); if (name !== 'run') stopRun(); if (name === 'run') renderRun(); if (name === 'plan') renderPlan(); if (name === 'central') { renderCentral(); setTimeout(maybeAttack, 0); } if (name === 'library') renderLibrary(); if (name === 'progress') renderProgress(); if (name === 'agent') renderAgent(); if (name === 'settings') { renderSettings(); setTimeout(renderAtkSettings, 0); } if (name === 'phase') renderPhase(); if (name === 'threat') renderThreat(); if (name === 'lieutenant') renderLieutenant(); if (name === 'intercept') renderIntercept(); if (name === 'victory') renderVictory(); if (name === 'trainings') renderTrainings(); if (name === 'workout') renderWorkout(); if (name === 'exercise') renderExercise(); if (name === 'hq') renderHQ(); if (name === 'mission') renderMission(); if (name === 'report') renderReport();
     const h = v.querySelector('h1, h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); Fx.decrypt(h); }
     Fx.countAll(v);
     if (name === 'central') { if (globe) globe.start(); } else if (globe) globe.stop();
@@ -674,7 +674,7 @@
   const TABS = ['central', 'trainings', 'library', 'progress', 'agent'];
   const TAB_OF = { central: 'central', trainings: 'trainings', library: 'library', progress: 'progress', agent: 'agent', plan: 'agent', phase: 'agent', threat: 'central', lieutenant: 'central', intercept: 'central', victory: 'central' };
   let lastTab = 'central';
-  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false }, s.prefs || {}); return s.prefs; }
+  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false }, s.prefs || {}); return s.prefs; }
   const timeTxt = () => { const [h, m] = prefs().time.split(':'); return m === '00' ? `${+h}h` : `${+h}h${m}`; };
   const dayIdx = (d = new Date()) => (d.getDay() + 6) % 7;
   const ymd = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -1196,13 +1196,17 @@
     const ev = plan.week.map((w) => {
       const d = new Date(); d.setDate(d.getDate() + ((w.day - dayIdx(d) + 7) % 7));
       const day = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-      const title = `PROTOCOLO 007 · ${w.keys.map((k) => wName(k)).join(' + ')}`;
+      const k0 = w.keys[0], [, , city] = SITES[k0] || SITES.A, V = vil(), lt = V.lts.find((l) => l.key === k0) || V.lts[w.day % V.lts.length];
+      const who = lt ? lt.id : 'boss', L = ATK_MSG[who], nm = (st2().profile && st2().profile.code) || '';
+      const said = L[w.day % L.length].replace(/\{city\}/g, city).replace(/\{name\}/g, nm).replace(' agente ,', ',').replace(/[,;\\]/g, (c) => '\\' + c);
+      const title = `LETARGO ataca ${city} · Op. ${opName(k0)} (${w.keys.map((k) => `Treino ${label(k)}`).join(' + ')})`;
       return ['BEGIN:VEVENT', `UID:p007-${w.day}-${plan.created}@protocolo007`, `DTSTAMP:${stamp}`, `DTSTART:${day}T${h}${m}00`, 'DURATION:PT45M',
-        `RRULE:FREQ=WEEKLY;BYDAY=${BY[w.day]}`, `SUMMARY:${title}`, 'DESCRIPTION:Abra o PROTOCOLO 007 e toque em Começar.',
-        'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'END:VALARM', 'END:VEVENT'].join('\r\n');
+        `RRULE:FREQ=WEEKLY;BYDAY=${BY[w.day]}`, `SUMMARY:${title}`, `DESCRIPTION:${Rostos.NAMES[who]}: “${said}” Contra-ataque: abra o PROTOCOLO 007 e toque em Começar.`,
+        'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', `DESCRIPTION:${Rostos.NAMES[who]}: ${said}`, 'END:VALARM',
+        'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', `DESCRIPTION:${title}`, 'END:VALARM', 'END:VEVENT'].join('\r\n');
     });
     download('protocolo-007-treinos.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PROTOCOLO 007//PT-BR', 'CALSCALE:GREGORIAN'].concat(ev, ['END:VCALENDAR']).join('\r\n') + '\r\n', 'text/calendar');
-    toast('Arquivo baixado. Abra-o para colocar os treinos na agenda.');
+    toast('Arquivo baixado. Abra-o para colocar os ataques na agenda.');
   });
   $('#stExport').addEventListener('click', () => {
     download(`protocolo-007-dados-${ymd(new Date())}.json`, JSON.stringify({ app: 'protocolo-007', v: 2, at: new Date().toISOString(), data: st2() }, null, 2), 'application/json');
@@ -1556,6 +1560,97 @@
     wipeArmed = false; b.textContent = 'Apagar meus dados';
     mem = blank(); try { localStorage.removeItem(KEY); } catch (_) {}
     go('opening'); setTimeout(() => location.reload(), 900);
+  });
+
+
+  /* ---------- ataques da LETARGO: os vilões mandam os avisos ----------
+     Três jeitos de chegar: (1) alerta no canto da tela ao abrir o app, com o rosto do vilão e a cidade atacada;
+     (2) notificação do celular, com vibração, enquanto o app está aberto ou em segundo plano;
+     (3) agenda: o arquivo de calendário leva a mensagem do vilão e avisa mesmo com o app fechado. */
+  const ATK_MSG = {
+    hesitacao: ['Aqui é a Hesitação. {city} está coberta de névoa. Deixa para amanhã, agente {name}... ninguém vai notar.', 'Começa segunda, né? Enquanto isso eu fico com {city}.', 'Só mais cinco minutinhos. Depois mais cinco. {city} já está esperando.'],
+    cansaco: ['O Cansaço chegou a {city}. Seus braços já estão pesados, não estão? Fica deitado.', 'Metade de {city} já parou no meio. Você vai parar também.', 'Hoje não, agente {name}. Você está cansado demais. {city} entende.'],
+    rotina: ['A Rotina tomou as telas de {city}. Mais um episódio e depois você treina... prometo.', 'O sofá de {city} está quentinho, agente {name}. Fica.', 'Celular, série, "depois eu faço". {city} já caiu nessa.'],
+    boss: ['Viktor Torpor falando. {city} pegou no sono. Você é o próximo, agente {name}.', 'Cada treino que você pula é uma cidade minha. Hoje é {city}.', 'A LETARGO não ataca de frente. Só espera você desistir. {city} desistiu.']
+  };
+  function attackNow(force) {
+    const s = st2(), plan = s.plan, ti = plan && todayInfo(); if (!plan || !ti) return null;
+    const H = hist(), last = H.length ? new Date(H[H.length - 1].at) : new Date(plan.created || Date.now());
+    const idle = Math.floor((Date.now() - last.getTime()) / 864e5);
+    const key = ti.slot && !ti.done.includes(ti.slot.keys[0]) ? ti.slot.keys[0] : null;
+    if (!force && !key && idle < 3) return null;
+    const V = vil(), live = V.lts.filter((l) => !l.defeated);
+    let who = 'boss', k = key || (ti.next && ti.next.slot.keys[0]) || 'A';
+    const lt = live.find((l) => l.key === k) || (idle >= 3 ? live.find((l) => l.id === 'rotina') : null);
+    if (lt) who = lt.id; else if (live.length && !V.confrontReady) who = live[new Date().getDate() % live.length].id;
+    const [lat, lon, city] = SITES[k] || SITES.A, L = ATK_MSG[who], name = (s.profile && s.profile.code) || '';
+    const msg = L[(new Date().getDate() + H.length) % L.length].replace(/\{city\}/g, city).replace(/\{name\}/g, name).replace(' agente ,', ',');
+    return { who, name: Rostos.NAMES[who], alias: who === 'boss' ? 'Chefe da LETARGO' : (V.lts.find((l) => l.id === who) || {}).alias, city, lat, lon, k, key, idle, msg,
+      title: `LETARGO ataca ${city}`, sub: key ? `Op. ${opName(key)} · Treino ${label(key)} às ${timeTxt()}` : idle >= 3 ? `${idle} dias sem treinar` : 'Alerta da LETARGO' };
+  }
+  let atkT;
+  function showAttack(a) {
+    const el = $('#atk'); if (!a) return;
+    el.innerHTML = `<div class="atk-face">${Rostos.svg(a.who)}<i class="atk-scan" aria-hidden="true"></i></div>
+      <div class="atk-tx"><p class="atk-k"><span class="atk-dot" aria-hidden="true"></span>Transmissão interceptada · ${a.name}</p><b>${a.title}</b><p class="atk-m">“${a.msg}”</p><p class="atk-s">${a.sub}</p>
+      <div class="atk-b">${a.key ? `<button class="btn btn-gold" type="button" data-atk="run">Contra-atacar</button>` : `<button class="btn btn-gold" type="button" data-atk="x">Treino extra</button>`}<button class="btn btn-ghost" type="button" data-atk="close">Agora não</button></div></div>
+      <button class="icon-btn atk-x" type="button" data-atk="close" aria-label="Fechar alerta"><svg class="ic"><use href="#i-close"/></svg></button>`;
+    el.dataset.key = a.key || ''; el.hidden = false; requestAnimationFrame(() => el.classList.add('show'));
+    buzz([90, 60, 90, 60, 220]);
+    if (globe && targets && $('#central').classList.contains('is-active')) { const t = targets.find((x) => x.k === a.k); if (t) setTimeout(() => { try { if ($('#central').classList.contains('is-active')) pickTarget(t.id, true); } catch (_) {} }, 400); }
+    clearTimeout(atkT); atkT = setTimeout(hideAttack, 14000);
+  }
+  function hideAttack() { const el = $('#atk'); el.classList.remove('show'); clearTimeout(atkT); setTimeout(() => { el.hidden = true; }, 400); }
+  $('#atk').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-atk]'); if (!b) return; const k = $('#atk').dataset.key; hideAttack();
+    if (b.dataset.atk === 'run' && k) { curW = k; go('run'); } else if (b.dataset.atk === 'x') { go('central'); setTimeout(() => pickTarget('extras', true), 300); }
+  });
+  $('#atk').addEventListener('pointerenter', () => clearTimeout(atkT));
+  // uma vez por dia, ao chegar na Central
+  function maybeAttack() {
+    const s = st2(), pr = prefs(), today = ymd(new Date()); if (!pr.atk || s.atkDay === today) return;
+    const a = attackNow(false); if (!a) return;
+    const [h, m] = pr.time.split(':').map(Number), now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+    if (a.key && mins < h * 60 + m - 180) return;   // dia de treino: avisa a partir de 3 h antes do horário
+    s.atkDay = today; save2(); setTimeout(() => showAttack(a), 1600);
+  }
+  // rosto do vilão como imagem, para o ícone da notificação do celular
+  function faceIcon(who) {
+    return new Promise((res) => {
+      const img = new Image(), svg = Rostos.svg(who).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ');
+      img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(img, 0, 0, 192, 192); try { res(c.toDataURL('image/png')); } catch (_) { res(undefined); } };
+      img.onerror = () => res(undefined); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  async function pushAttack(a) {
+    if (!a || !('Notification' in window) || Notification.permission !== 'granted') return false;
+    const opt = { body: a.msg, icon: await faceIcon(a.who), badge: 'icon-192.png', tag: 'p007-letargo', renotify: true, vibrate: [90, 60, 90, 60, 220], data: { key: a.key } };
+    try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) { await reg.showNotification(a.title, opt); return true; } } catch (_) {}
+    try { new Notification(a.title, opt); return true; } catch (_) { return false; }
+  }
+  // com o app aberto ou em segundo plano: no horário do treino, o vilão ataca
+  setInterval(() => {
+    const s = st2(), pr = prefs(); if (!pr.push || !s.plan) return;
+    const now = new Date(), [h, m] = pr.time.split(':').map(Number), today = ymd(now);
+    if (now.getHours() * 60 + now.getMinutes() < h * 60 + m - 10 || s.pushDay === today) return;
+    const a = attackNow(false); if (!a || !a.key) return;
+    s.pushDay = today; save2(); pushAttack(a);
+  }, 60000);
+  function renderAtkSettings() {
+    const pr = prefs(), N = 'Notification' in window ? Notification.permission : 'none';
+    $('#stAtk').checked = pr.atk;
+    $('#stPush').checked = pr.push && N === 'granted'; $('#stPush').disabled = N === 'denied' || N === 'none';
+    $('#stPushNote').textContent = N === 'none' ? 'Este navegador não mostra notificações. Use a agenda.' : N === 'denied' ? 'As notificações estão bloqueadas nas configurações do navegador para este site.' : 'Funciona com o app aberto ou em segundo plano. Com o app fechado, quem avisa é a agenda.';
+  }
+  $('#stAtk').addEventListener('change', (e) => { prefs().atk = e.target.checked; save2(); });
+  $('#stPush').addEventListener('change', async (e) => {
+    if (e.target.checked && 'Notification' in window && Notification.permission !== 'granted') { const r = await Notification.requestPermission(); if (r !== 'granted') e.target.checked = false; }
+    prefs().push = e.target.checked; save2(); renderAtkSettings();
+    if (e.target.checked) toast('Avisos ligados. A LETARGO vai atacar no horário do treino.');
+  });
+  $('#stAtkTest').addEventListener('click', async () => {
+    const a = attackNow(true); if (!a) { toast('Crie um plano primeiro.'); return; }
+    showAttack(a); if (prefs().push) pushAttack(a);
   });
 
   /* ---------- início ---------- */

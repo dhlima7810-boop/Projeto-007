@@ -457,9 +457,15 @@
       <p class="st-line" id="stDays"></p>
       <button class="btn btn-ghost" type="button" id="stDaysBtn">Mudar os dias</button>
       <label class="st-row"><span>Horário do treino</span><input type="time" id="stTime" value="15:00"></label>
-      <h3 class="sec-t">Lembrete</h3>
-      <p class="st-line">Baixa um arquivo de calendário: abra no celular e os treinos entram na sua agenda, com aviso 10 min antes, toda semana.</p>
-      <button class="btn btn-ghost" type="button" id="stIcs">Adicionar lembretes à agenda</button>
+      <h3 class="sec-t">Alertas da LETARGO</h3>
+      <p class="st-line">Os avisos vêm dos vilões: cada um ataca a cidade da operação do dia e manda um recado. Você contra-ataca treinando.</p>
+      <label class="st-row"><span>Alerta com o rosto do vilão ao abrir o app</span><input type="checkbox" id="stAtk"></label>
+      <label class="st-row"><span>Notificação no celular, com vibração, no horário do treino</span><input type="checkbox" id="stPush"></label>
+      <p class="st-line" id="stPushNote"></p>
+      <button class="btn btn-ghost" type="button" id="stAtkTest">Ver como chega um alerta</button>
+      <h3 class="sec-t">Agenda</h3>
+      <p class="st-line">Baixa um arquivo de calendário: abra no celular e os treinos entram na sua agenda, toda semana, com o recado do vilão. Avisa 10 min antes e na hora, mesmo com o app fechado.</p>
+      <button class="btn btn-ghost" type="button" id="stIcs">Colocar os ataques na agenda</button>
       <h3 class="sec-t">Durante o treino</h3>
       <label class="st-row"><span>Vibrar nas trocas e no fim do descanso</span><input type="checkbox" id="stVib"></label>
       <label class="st-row"><span>Manter a tela acesa</span><input type="checkbox" id="stWake"></label>
@@ -696,6 +702,7 @@
 </aside>
 
 <div class="wipe" id="wipe" aria-hidden="true"><i></i></div>
+<aside class="atk" id="atk" role="alert" aria-label="Alerta da LETARGO" hidden></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
