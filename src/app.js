@@ -1083,23 +1083,34 @@
     let seed = [...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) % 1000) / 1000;
     let sig = 'M4 22'; for (let i = 0; i < Math.min(9, 3 + name.length); i++) { const x = 10 + i * 11; sig += ` C${x - 4} ${4 + rnd() * 10} ${x + 2} ${30 - rnd() * 6} ${x + 7} ${12 + rnd() * 12}`; } sig += ' q10 -6 22 2';
     const photo = p.photo ? `<img src="${p.photo}" alt="">` : `<svg viewBox="0 0 60 70" class="cred-ph-ph"><circle cx="30" cy="24" r="12"/><path d="M8 70c2-16 11-24 22-24s20 8 22 24"/></svg>`;
-    $('#cred').innerHTML = `<svg class="cred-guil" viewBox="0 0 400 250" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<path d="M0 ${40 + i * 13} ${Array.from({ length: 21 }, (_, j) => `Q${j * 20 + 10} ${40 + i * 13 + (j % 2 ? 9 : -9)} ${j * 20 + 20} ${40 + i * 13}`).join(' ')}"/>`).join('')}<circle cx="330" cy="120" r="70"/><circle cx="330" cy="120" r="52"/><circle cx="330" cy="120" r="34"/></svg>
-      <div class="cred-band"><span class="cred-emb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span>
-        <span class="cred-org"><b>Serviço de Operações</b><small>Protocolo 007 · Credencial de agente</small></span><span class="cred-cls">Nível ${Math.min(7, 1 + RANKS.filter((x) => x[0] <= r.total).length)}</span></div>
-      <div class="cred-body">
-        <div class="cred-photo${p.photo ? ' has' : ''}">${photo}<i class="cred-seal" aria-hidden="true"></i></div>
-        <dl class="cred-dl">
-          <div class="w2"><dt>Nome de código</dt><dd class="cred-name">${name}</dd></div>
-          <div class="w2"><dt>Patente</dt><dd class="cred-rank">${r.name}</dd></div>
-          <div><dt>Nº</dt><dd class="mono">007-${id}</dd></div>
-          <div><dt>Treinos</dt><dd class="mono">${String(r.total).padStart(3, '0')}</dd></div>
-          <div><dt>Emissão</dt><dd class="mono">${dmy(issued)}</dd></div>
-          <div><dt>Validade</dt><dd class="mono">${dmy(valid)}</dd></div>
+    const base = (plan && ['A', 'AB', 'B', 'C', 'D'].map((k) => plan.workouts[k] && SITES[k]).find(Boolean)) || SITES.A;
+    const F = (pt, en, v, cls = '') => `<div class="bd-f ${cls}"><dt>${pt}<i>/${en}</i></dt><dd>${v}</dd></div>`;
+    const ticks = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, r1 = i % 4 ? 88 : 84; return `M${(100 + Math.cos(a) * r1).toFixed(1)} ${(100 + Math.sin(a) * r1).toFixed(1)}L${(100 + Math.cos(a) * 92).toFixed(1)} ${(100 + Math.sin(a) * 92).toFixed(1)}`; }).join('');
+    const emblem = `<svg class="bd-emb" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="bdArc" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1 -148 0"/></defs>
+      <circle cx="100" cy="100" r="95"/><circle cx="100" cy="100" r="80"/><path d="${ticks}"/>
+      <text><textPath href="#bdArc" startOffset="0">SERVIÇO DE OPERAÇÕES · PROTOCOLO 007 · AGENCY OF OPERATIONS ·</textPath></text>
+      <circle cx="100" cy="100" r="58"/><ellipse cx="100" cy="100" rx="24" ry="58"/><ellipse cx="100" cy="100" rx="45" ry="58"/><path d="M42 100h116M48 72h104M48 128h104M100 42v116"/>
+      <text class="bd-emb-n" x="100" y="114" text-anchor="middle">007</text></svg>`;
+    $('#cred').classList.add('badge');
+    $('#cred').innerHTML = `<div class="bd-clip" aria-hidden="true"><span class="bd-metal"></span><span class="bd-strap"><i></i></span></div>
+      <div class="bd-sleeve"><div class="bd-top" aria-hidden="true"><i></i><b></b><i></i></div>
+      <div class="bd-card">
+        <svg class="bd-guil" viewBox="0 0 400 250" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 22 }, (_, i) => `<path d="M0 ${8 + i * 11} ${Array.from({ length: 16 }, (_, j) => `Q${j * 25 + 12.5} ${8 + i * 11 + (j % 2 ? 6 : -6)} ${j * 25 + 25} ${8 + i * 11}`).join(' ')}"/>`).join('')}</svg>
+        ${emblem}
+        <div class="bd-org bd-org-t"><span>Serviço de<br>Operações<br>Especiais</span><span>Agency of<br>Special<br>Operations</span></div>
+        <div class="bd-title"><b>PROTOCOLO 007</b><small>Credencial de agente</small></div>
+        <div class="bd-photo${p.photo ? ' has' : ''}">${photo}</div>
+        <dl class="bd-dl">
+          ${F('Nome de código', 'Codename', name, 'w2')}
+          ${F('Patente', 'Rank', r.name, 'w2')}
+          ${F('Nº do documento', 'Document No', `007-${id}`)}${F('Base', 'Base', base[2])}
+          ${F('Emissão', 'Issued', dmy(issued))}${F('Validade', 'Expiry', dmy(valid))}
+          ${F('Missões', 'Missions', String(r.total).padStart(3, '0'))}${F('Nível', 'Clearance', Math.min(7, 1 + RANKS.filter((x) => x[0] <= r.total).length))}
         </dl>
-        <div class="cred-side"><span class="cred-chip" aria-hidden="true"></span><div class="cred-ghost" aria-hidden="true">${p.photo ? `<img src="${p.photo}" alt="">` : ''}</div></div>
-      </div>
-      <div class="cred-sigrow"><span class="cred-sigbox"><svg class="cred-sig" viewBox="0 0 120 34" aria-hidden="true"><path d="${sig}"/></svg><small>Assinatura do agente</small></span><span class="cred-stamp" aria-hidden="true">Ultrassecreto</span></div>
-      <div class="cred-mrz" aria-hidden="true">${mrz.map((l) => `<span>${l.replace(/</g, '&lt;')}</span>`).join('')}</div>`;
+        <div class="bd-org bd-org-b"><span>Agencia de<br>Operaciones<br>Especiales</span><span>Agence des<br>Opérations<br>Spéciales</span></div>
+        <div class="bd-sig"><svg viewBox="0 0 120 34" aria-hidden="true"><path d="${sig}"/></svg></div>
+      </div><i class="bd-glare" aria-hidden="true"></i></div>`;
+    void mrz;
     $('#cred').setAttribute('aria-label', `Credencial de agente: ${name}, ${r.name}, número 007-${id}, ${r.total} treinos, válida até ${dmy(valid)}${p.photo ? ', com foto' : ''}`);
     $('#credUpT').textContent = p.photo ? 'Trocar foto' : 'Colocar foto'; $('#credDel').hidden = !p.photo;
     $('#credProg').innerHTML = `<p class="infl-lbl"><span>${nx ? `Rumo a ${nx[1]}` : 'Patente máxima'} · ${r.next}</span><b>${Math.round(rp * 100)}%</b></p><div class="tile-bar"><i style="transform:scaleX(${rp})"></i></div>`;
