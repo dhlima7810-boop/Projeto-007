@@ -606,16 +606,20 @@
           } catch (_) {}
         };
       })(),
-      // abertura: sistema ligando, contagem, clarão, carimbo e páginas
-      opening: (b) => play((c) => {
-        if (b === 'boot') { tone(c, { f: 60, f2: 900, type: 'sawtooth', d: 0.5, v: 0.03 }); noise(c, { d: 0.3, v: 0.06, lp: 3000 }); }
-        if (b === 'auth') { [0, 0.09, 0.18].forEach((at, i) => tone(c, { f: [1320, 1568, 2093][i], type: 'square', at, d: 0.07, v: 0.025, a: 0.001 })); }
-        if (b === 'c3' || b === 'c2' || b === 'c1') { const f = { c3: 70, c2: 75, c1: 82 }[b]; tone(c, { f: f * 1.6, f2: f * 0.6, d: 0.45, v: 0.32, a: 0.002 }); noise(c, { d: 0.25, v: 0.18, lp: 600 }); tone(c, { f: 1200, type: 'triangle', d: 0.06, v: 0.03, a: 0.001 }); }
-        if (b === 'zero') { tone(c, { f: 110, f2: 30, d: 1.3, v: 0.45, a: 0.002 }); noise(c, { d: 1.0, v: 0.4, lp: 1200 }); tone(c, { f: 392, at: 0.05, d: 1.8, v: 0.03, type: 'triangle' }); tone(c, { f: 587, at: 0.05, d: 1.8, v: 0.025, type: 'triangle' }); }
-        if (b === 'stamp') { tone(c, { f: 160, f2: 50, d: 0.25, v: 0.35, a: 0.001 }); noise(c, { d: 0.18, v: 0.35, lp: 1800 }); }
-        if (b === 'flip1' || b === 'flip2') noise(c, { d: 0.22, v: 0.12, lp: 4000 });
-        if (b === 'close') tone(c, { f: 220, f2: 880, type: 'sine', d: 0.5, v: 0.05 });
-      }),
+      // abertura: pasta, contagem, travamento, credencial e lente
+      opening: (b) => {
+        if (b === 'glitch' && prefs().vib) try { navigator.vibrate && navigator.vibrate([60, 40, 30, 80, 20, 40, 120, 60, 30, 30, 200]); } catch (_) {}
+        play((c) => {
+          if (b === 'appear') tone(c, { f: 110, f2: 220, d: 0.6, v: 0.06 });
+          if (b === 'open') { noise(c, { d: 0.35, v: 0.14, lp: 2500 }); tone(c, { f: 180, f2: 90, d: 0.3, v: 0.08 }); }
+          if (b === 'c5' || b === 'c4' || b === 'c3') { const f = { c5: 880, c4: 880, c3: 880 }[b]; tone(c, { f, type: 'square', d: 0.09, v: 0.035, a: 0.001 }); tone(c, { f: 70, f2: 45, d: 0.3, v: 0.25, a: 0.002 }); }
+          if (b === 'glitch') { noise(c, { d: 0.5, v: 0.25, lp: 6000 }); tone(c, { f: 2400, f2: 300, type: 'sawtooth', d: 0.4, v: 0.04 }); }
+          if (/^g\d$/.test(b)) { const k = +b.slice(1); tone(c, { f: [880, 1320, 660, 1760, 440, 990, 1500, 520][k], type: 'square', d: 0.05 + (k % 3) * 0.03, v: 0.03, a: 0.001 }); noise(c, { d: 0.08, v: 0.15, lp: 7000 }); }
+          if (b === 'cred') { tone(c, { f: 392, d: 1.6, v: 0.035, type: 'triangle' }); tone(c, { f: 587, at: 0.06, d: 1.6, v: 0.03, type: 'triangle' }); tone(c, { f: 784, at: 0.12, d: 1.4, v: 0.02, type: 'triangle' }); }
+          if (b === 'iris') { noise(c, { d: 1.2, v: 0.1, lp: 500 }); tone(c, { f: 80, f2: 160, d: 1.3, v: 0.07 }); }
+          if (b === 'boom') { tone(c, { f: 110, f2: 32, d: 1.3, v: 0.4, a: 0.002 }); noise(c, { d: 0.9, v: 0.35, lp: 1200 }); }
+        });
+      },
       // toque nos botões: clique bem baixo
       click: () => { if (!prefs().clicks) return; const c = ctx(); if (c) try { tone(c, { f: 1800, f2: 900, type: 'square', d: 0.03, v: 0.018, a: 0.001 }); } catch (_) {} }
     };
