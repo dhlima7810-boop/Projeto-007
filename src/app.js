@@ -736,7 +736,8 @@
     const V = Vilao.state(ti.plan, hist(), s.season);
     const todayKey = ti.slot && !ti.done.includes(ti.slot.keys[0]) ? ti.slot.keys[0] : null;
     targets = keys.map((k) => { const [lat, lon, city] = SITES[k]; const w = ti.plan.workouts[k];
-      return { id: `w:${k}`, k, lat, lon, city, t: `Operação ${label(k)}`, sub: w.name, today: k === todayKey, done: weekDone.includes(k), w }; });
+      return { id: `w:${k}`, k, lat, lon, city, t: `Op. ${opName(k)}`, sub: `Treino ${label(k)} · ${w.name}`, rgb: opRgb(k), today: k === todayKey, done: weekDone.includes(k), w }; });
+    targets.push({ id: 'extras', x: true, lat: -22.9, lon: -43.2, city: 'Rio de Janeiro', t: `Op. ${opName('X')}`, sub: `${EXTRA_KEYS.length} treinos extras`, rgb: opRgb('X') });
     targets.push({ id: 'threat', lat: 73.5, lon: 95, city: 'Base no Ártico', t: 'LETARGO', sub: V.won ? 'Derrubada' : V.confrontReady ? 'Confronto liberado' : `Ameaça · ${V.overall}%`, threat: !V.won, V });
     if (!globe) {
       globe = Globe.create($('#globe'), $('#gLayer'), { reduced, base: [-15.8, -47.9] });
@@ -744,9 +745,9 @@
       $('#gTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-pin]'); if (b) pickTarget(b.dataset.pin, true); });
       hudTimer();
     }
-    globe.setMarkers(targets.map((m) => ({ lat: m.lat, lon: m.lon, today: m.today, done: m.done, threat: m.threat,
-      html: `<button type="button" class="g-pin${m.today ? ' today' : ''}${m.done ? ' done' : ''}${m.threat ? ' threat' : ''}" data-pin="${m.id}" aria-label="${m.t}, ${m.sub}${m.today ? ', treino de hoje' : ''}${m.done ? ', feito nesta semana' : ''}"><b>${m.t}</b><small>${m.today ? 'Hoje' : m.done ? 'Cumprida' : m.sub}</small></button>` })));
-    $('#gTabs').innerHTML = targets.map((m) => `<button type="button" class="g-tab${m.threat ? ' threat' : ''}" data-pin="${m.id}" aria-pressed="false"><i aria-hidden="true"></i>${m.k ? `Op. ${label(m.k)}` : 'LETARGO'}</button>`).join('');
+    globe.setMarkers(targets.map((m) => ({ lat: m.lat, lon: m.lon, today: m.today, done: m.done, threat: m.threat, rgb: m.rgb,
+      html: `<button type="button" class="g-pin${m.today ? ' today' : ''}${m.done ? ' done' : ''}${m.threat ? ' threat' : ''}${m.rgb ? ' op' : ''}" style="${m.rgb ? `--c:${m.rgb}` : ''}" data-pin="${m.id}" aria-label="${m.t}, ${m.sub}${m.today ? ', treino de hoje' : ''}${m.done ? ', feito nesta semana' : ''}"><b>${m.t}</b><small>${m.today ? `Hoje · ${m.sub}` : m.done ? 'Cumprida' : m.sub}</small></button>` })));
+    $('#gTabs').innerHTML = targets.map((m) => `<button type="button" class="g-tab${m.threat ? ' threat' : ''}${m.rgb ? ' op' : ''}" style="${m.rgb ? `--c:${m.rgb}` : ''}" data-pin="${m.id}" aria-pressed="false"><i aria-hidden="true"></i>${m.k ? opName(m.k) : m.x ? 'Extras' : 'LETARGO'}</button>`).join('');
     if (!reduced) globe.start(); else globe.still();
     pickTarget(selTarget && targets.some((t) => t.id === selTarget) ? selTarget : (todayKey ? `w:${todayKey}` : targets[0].id), false);
     // números da semana
@@ -785,6 +786,9 @@
   }
   let globe = null, targets = [], selTarget = null;
   const SITES = { A: [51.5, -0.13, 'Londres'], B: [-33.92, 18.42, 'Cidade do Cabo'], AB: [51.5, -0.13, 'Londres'], C: [35.68, 139.69, 'Tóquio'], D: [40.71, -74.0, 'Nova York'] };
+  // cada operação tem codinome e cor própria, como a LETARGO tem o vermelho
+  const OPS = { A: ['MARTELO', '111,168,220'], AB: ['MARTELO', '111,168,220'], B: ['BASALTO', '123,196,127'], C: ['TUFÃO', '232,162,74'], D: ['NÚCLEO', '169,142,224'], X: ['RESERVA', '95,201,192'] };
+  const opName = (k) => (OPS[k] || OPS.X)[0], opRgb = (k) => (OPS[k] || OPS.X)[1];
   function fmtCoord(lat, lon) { const f = (v, p, n) => `${Math.floor(Math.abs(v))}°${String(Math.round((Math.abs(v) % 1) * 60)).padStart(2, '0')}′${v >= 0 ? p : n}`; return `${f(lat, 'N', 'S')} ${f(lon, 'L', 'O')}`; }
   function hudTimer() { const c = $('#hudClock'); const up = () => { if (current === 'central') c.textContent = new Date().toLocaleTimeString('pt-BR'); }; up(); setInterval(up, 1000); }
   function pickTarget(id, focus) {
@@ -793,9 +797,13 @@
     $$('#gLayer .g-pin').forEach((b) => b.classList.toggle('sel', b.dataset.pin === id));
     $$('#gTabs .g-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pin === id)));
     if (focus && globe) globe.focus(m.lat, m.lon);
-    $('#hudCoord').textContent = fmtCoord(m.lat, m.lon); $('#hudOp').textContent = m.k ? `OP·${label(m.k)}` : 'OP·LTG';
+    $('#hudCoord').textContent = fmtCoord(m.lat, m.lon); $('#hudOp').textContent = m.k ? `OP·${opName(m.k)}` : m.x ? 'OP·RESERVA' : 'OP·LTG';
     let body;
-    if (m.k) {
+    if (m.x) {
+      body = `<p class="tg-k">${m.city} · ${fmtCoord(m.lat, m.lon)}</p><h3>${m.t} <span>Treinos extras</span></h3>
+        <p class="tg-p">Missões curtas para os dias livres ou para quando os treinos da semana já foram feitos.</p>
+        <ul class="tg-extras">${EXTRA_KEYS.map((k) => { const w = getW(k); return w ? `<li><button type="button" data-open-w="${k}"><b>${w.short}</b><small>${w.minutes} min</small></button></li>` : ''; }).join('')}</ul>`;
+    } else if (m.k) {
       const w = m.w, ok = m.done;
       body = `<p class="tg-k">${m.city} · ${fmtCoord(m.lat, m.lon)}</p><h3>${m.t} <span>${w.name}</span></h3>
         <div class="tg-row"><div class="tg-body">${Body.svg(Body.muscles(w))}</div>
@@ -809,7 +817,9 @@
         <div class="plan-actions"><button class="btn ${V.confrontReady && !V.won ? 'btn-gold' : 'btn-ghost'}" type="button" data-map="threat"><span>Abrir dossiê</span><svg class="ic"><use href="#i-arrow"/></svg></button></div>`;
     }
     const box = $('#cTarget'); box.classList.remove('swap'); void box.offsetWidth; box.innerHTML = body; box.classList.add('swap');
-    box.classList.toggle('red', !m.k);
+    box.classList.toggle('red', !m.k && !m.x);
+    box.style.setProperty('--c', m.rgb || '');
+    box.classList.toggle('op', !!m.rgb);
   }
   $('#central').addEventListener('click', (e) => {
     const r = e.target.closest('[data-run]'); if (r) { curW = r.dataset.run; go('run'); return; }

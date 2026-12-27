@@ -117,7 +117,7 @@ const Globe = (() => {
         const p = proj(v3(m.lat, m.lon), R, cx, cy);
         const front = p.z > 0.05;
         if (front) {
-          const col = m.threat ? '208,103,92' : '212,184,114';
+          const col = m.rgb || (m.threat ? '208,103,92' : '212,184,114');
           if (m.today || m.threat) {
             for (let k = 0; k < 2; k++) {
               const ph = ((t * 0.8 + k * 0.5) % 1);
@@ -126,7 +126,7 @@ const Globe = (() => {
             }
           }
           ctx.beginPath(); ctx.arc(p.x, p.y, (m.today ? 5 : 3.5) * dpr, 0, Math.PI * 2);
-          ctx.fillStyle = m.done ? 'rgba(212,184,114,1)' : `rgba(${col},${m.today ? 1 : 0.85})`; ctx.fill();
+          ctx.fillStyle = `rgba(${col},${m.today || m.done ? 1 : 0.85})`; ctx.fill();
           // linha de chamada até a etiqueta
           const sg = p.x > w * 0.56 ? -1 : 1;
           ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + sg * 14 * dpr, p.y - 14 * dpr); ctx.lineTo(p.x + sg * 26 * dpr, p.y - 14 * dpr);

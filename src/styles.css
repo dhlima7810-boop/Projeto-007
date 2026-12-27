@@ -1086,3 +1086,23 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
 .de-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .de-chip span { min-width: 0; padding: 0 2px; font-size: .76rem; }
 .de-chip:nth-child(8) { grid-column: span 3; }
+
+/* ===== operações com codinome e cor própria ===== */
+.g-pin.op { border-color: rgba(var(--c), .7); box-shadow: 0 0 18px -6px rgba(var(--c), .7); }
+.g-pin.op b { color: rgb(var(--c)); }
+.g-pin.op.today { border-color: rgb(var(--c)); box-shadow: 0 0 26px -2px rgba(var(--c), .8); }
+.g-pin.op.today small { color: rgb(var(--c)); }
+.g-pin.op.sel { background: rgb(var(--c)); border-color: rgb(var(--c)); }
+.g-pin.op.sel b, .g-pin.op.sel small { color: #0b0b0b; }
+.g-tab.op i { background: rgb(var(--c)); box-shadow: 0 0 8px rgba(var(--c), .9); }
+.g-tab.op[aria-pressed="true"] { background: rgb(var(--c)); border-color: rgb(var(--c)); color: #0b0b0b; }
+.g-tab.op[aria-pressed="true"] i { background: #0b0b0b; box-shadow: none; }
+.c-target.op { border-color: rgba(var(--c), .45); background-image: radial-gradient(120% 70% at 10% -10%, rgba(var(--c), .14), transparent 60%); }
+.c-target.op .tg-k { color: rgb(var(--c)); }
+.c-target.op h3 { text-shadow: 0 0 24px rgba(var(--c), .35); }
+.tg-extras { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tg-extras button { width: 100%; display: grid; gap: 2px; text-align: left; padding: 10px 12px; min-height: 52px; border-radius: 12px; background: rgba(var(--c), .07); border: 1px solid rgba(var(--c), .3); color: var(--ivory); cursor: pointer; transition: background .2s, transform .2s; }
+.tg-extras button:hover { background: rgba(var(--c), .16); }
+.tg-extras button:active { transform: scale(.97); }
+.tg-extras b { font-size: .88rem; font-weight: 600; }
+.tg-extras small { font-size: .74rem; color: rgb(var(--c)); }
