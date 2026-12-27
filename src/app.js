@@ -557,6 +557,42 @@
       o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d);
     } catch (_) {}
   }
+  /* efeitos sonoros, criados na hora pelo próprio app (sem arquivos, funcionam sem internet) */
+  const Sfx = (() => {
+    const ctx = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; } catch (_) { return null; } };
+    function tone(c, { f = 440, f2 = null, type = 'sine', at = 0, d = 0.2, v = 0.12, a = 0.005 }) {
+      const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+      o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+    }
+    function noise(c, { at = 0, d = 0.5, v = 0.2, lp = 900 }) {
+      const n = Math.round(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime + at;
+      s.buffer = buf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.value = v; s.connect(f).connect(g).connect(c.destination); s.start(t);
+    }
+    const on = () => prefs().sfx;
+    const play = (fn) => { if (!on()) return; const c = ctx(); if (c) try { fn(c); } catch (_) {} };
+    return {
+      // alerta dos vilões: duas sirenes curtas, graves
+      alarm: () => play((c) => { [0, 0.34].forEach((at) => { tone(c, { f: 520, f2: 880, type: 'sawtooth', at, d: 0.26, v: 0.05 }); tone(c, { f: 260, f2: 440, type: 'square', at, d: 0.26, v: 0.025 }); }); }),
+      // medalha nova: brilho subindo
+      medal: () => play((c) => { [1318, 1568, 1976, 2637].forEach((f, i) => tone(c, { f, at: i * 0.07, d: 0.5, v: 0.06, type: 'triangle' })); tone(c, { f: 659, at: 0, d: 0.9, v: 0.05 }); }),
+      // fim do treino: acorde de missão cumprida
+      done: () => play((c) => { [[392, 0], [494, 0.08], [587, 0.16], [784, 0.3]].forEach(([f, at]) => { tone(c, { f, at, d: 1.1, v: 0.06, type: 'triangle' }); tone(c, { f: f / 2, at, d: 1.1, v: 0.03 }); }); }),
+      // vilão derrotado: impacto grave
+      defeat: () => play((c) => { tone(c, { f: 110, f2: 38, type: 'sine', d: 0.9, v: 0.35, a: 0.003 }); noise(c, { d: 0.7, v: 0.35, lp: 700 }); tone(c, { f: 196, at: 0.25, d: 1.4, v: 0.04, type: 'triangle' }); tone(c, { f: 294, at: 0.25, d: 1.4, v: 0.035, type: 'triangle' }); }),
+      // toque nos botões: clique bem baixo
+      click: () => { if (!prefs().clicks) return; const c = ctx(); if (c) try { tone(c, { f: 1800, f2: 900, type: 'square', d: 0.03, v: 0.018, a: 0.001 }); } catch (_) {} }
+    };
+  })();
+  document.addEventListener('pointerdown', (e) => { if (e.target.closest('button, [role="button"], .dock a, label.btn')) Sfx.click(); }, { passive: true });
+  $('#stSfxTest').addEventListener('click', () => {
+    if (!prefs().sfx) { toast('Ligue os efeitos sonoros primeiro.'); return; }
+    const seq = [['Alerta da LETARGO', Sfx.alarm], ['Medalha nova', Sfx.medal], ['Fim do treino', Sfx.done], ['Vilão derrotado', Sfx.defeat]];
+    seq.forEach(([n, f], i) => setTimeout(() => { f(); toast(n); }, i * 1700));
+  });
   function buzz(p) {
     beep(Array.isArray(p) ? 523 : p >= 100 ? 660 : 880, Array.isArray(p) ? 0.35 : 0.09);
     if (!prefs().vib) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) {}
@@ -683,12 +719,16 @@
   $('#rSave').addEventListener('click', () => {
     const s = st2(); s.history = s.history || [];
     const before = new Set(medals().filter((m) => m[2]).map((m) => m[0]));
+    const ltBefore = s.plan ? vil().lts.filter((l) => l.defeated).length : 0;
     s.history.push({ at: new Date().toISOString(), key: R.w.key, title: R.w.title, secs: R.secs, feel: R.feel, phase: (s.plan && s.plan.phase) || 1 });
     if (s.plan && s.plan.workouts[R.w.key]) adjAfterRun(R.w.key, R.feel);
     const wasConfront = R.w.key === 'confronto';
     if (wasConfront) onConfrontWon();
     save2();
     const fresh = medals().filter((m) => m[2] && !before.has(m[0])).map((m) => m[0]);
+    const ltNow = s.plan ? vil().lts.filter((l) => l.defeated).length : 0;
+    if (wasConfront || ltNow > ltBefore) Sfx.defeat(); else if (fresh.length) { Sfx.done(); setTimeout(Sfx.medal, 900); } else Sfx.done();
+    if (!wasConfront && ltNow > ltBefore) toast('Um tenente da LETARGO caiu.');
     toast(wasConfront ? 'Viktor Torpor caiu.' : fresh.length ? `Medalha nova: ${fresh.join(', ')}` : 'Treino salvo no histórico.'); R = null; go(wasConfront ? 'victory' : 'workout');
   });
 
@@ -696,7 +736,7 @@
   const TABS = ['central', 'trainings', 'library', 'progress', 'agent'];
   const TAB_OF = { central: 'central', trainings: 'trainings', library: 'library', progress: 'progress', agent: 'agent', plan: 'agent', phase: 'agent', threat: 'central', lieutenant: 'central', intercept: 'central', victory: 'central' };
   let lastTab = 'central';
-  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false, music: true }, s.prefs || {}); return s.prefs; }
+  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false, music: true, sfx: true, clicks: false }, s.prefs || {}); return s.prefs; }
   const timeTxt = () => { const [h, m] = prefs().time.split(':'); return m === '00' ? `${+h}h` : `${+h}h${m}`; };
   const dayIdx = (d = new Date()) => (d.getDay() + 6) % 7;
   const ymd = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -1255,11 +1295,11 @@
     const s = st2(), plan = s.plan, pr = prefs();
     $('#stPlan').textContent = plan ? `Em uso: ${plan.custom ? 'Plano completo (o seu treino com o melhor do plano gerado)' : 'Plano gerado pelas suas respostas'} · Fase ${plan.phase || 1} de 3.` : 'Nenhum plano ainda.';
     $('#stDays').textContent = plan ? `Treinos: ${plan.week.map((w) => `${Planner.DAY_NAMES[w.day]} (${w.keys.map(label).join(' + ')})`).join(', ')}.` : '';
-    $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip; $('#stMusic').checked = pr.music;
+    $('#stTime').value = pr.time; $('#stVib').checked = pr.vib; $('#stWake').checked = pr.wake; $('#stSkip').checked = pr.skip; $('#stMusic').checked = pr.music; $('#stSfx').checked = pr.sfx; $('#stClicks').checked = pr.clicks;
     $('#stSnd').checked = pr.snd; $('#stCalm').checked = pr.calm; $('#stRest').value = String(pr.rest);
   }
   $('#stTime').addEventListener('change', (e) => { if (e.target.value) { prefs().time = e.target.value; save2(); toast(`Horário: ${timeTxt()}.`); } });
-  [['#stVib', 'vib'], ['#stWake', 'wake'], ['#stSkip', 'skip'], ['#stSnd', 'snd'], ['#stCalm', 'calm'], ['#stMusic', 'music']].forEach(([sel, k]) => $(sel).addEventListener('change', (e) => { prefs()[k] = e.target.checked; save2(); }));
+  [['#stVib', 'vib'], ['#stWake', 'wake'], ['#stSkip', 'skip'], ['#stSnd', 'snd'], ['#stCalm', 'calm'], ['#stMusic', 'music'], ['#stSfx', 'sfx'], ['#stClicks', 'clicks']].forEach(([sel, k]) => $(sel).addEventListener('change', (e) => { prefs()[k] = e.target.checked; save2(); }));
   $('#stRest').addEventListener('change', (e) => { prefs().rest = +e.target.value; save2(); });
   $('#stCombined').addEventListener('click', useCombined);
   $('#stRedo').addEventListener('click', startOnboard);
@@ -1675,7 +1715,7 @@
       <div class="atk-b">${a.key ? `<button class="btn btn-gold" type="button" data-atk="run">Contra-atacar</button>` : `<button class="btn btn-gold" type="button" data-atk="x">Treino extra</button>`}<button class="btn btn-ghost" type="button" data-atk="close">Agora não</button></div></div>
       <button class="icon-btn atk-x" type="button" data-atk="close" aria-label="Fechar alerta"><svg class="ic"><use href="#i-close"/></svg></button>`;
     el.dataset.key = a.key || ''; el.hidden = false; requestAnimationFrame(() => el.classList.add('show'));
-    buzz([90, 60, 90, 60, 220]);
+    Sfx.alarm(); if (prefs().vib) try { navigator.vibrate && navigator.vibrate([90, 60, 90, 60, 220]); } catch (_) {}
     if (globe && targets && $('#central').classList.contains('is-active')) { const t = targets.find((x) => x.k === a.k); if (t) setTimeout(() => { try { if ($('#central').classList.contains('is-active')) pickTarget(t.id, true); } catch (_) {} }, 400); }
     clearTimeout(atkT); atkT = setTimeout(hideAttack, 14000);
   }
