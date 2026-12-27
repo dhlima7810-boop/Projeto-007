@@ -1106,3 +1106,19 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
 .tg-extras button:active { transform: scale(.97); }
 .tg-extras b { font-size: .88rem; font-weight: 600; }
 .tg-extras small { font-size: .74rem; color: rgb(var(--c)); }
+
+/* ===== medalhas por categoria, com níveis ===== */
+.md-n { font-family: var(--cond); letter-spacing: .1em; color: var(--gold-hi); margin-left: 6px; }
+.medals.md-groups { display: grid; grid-template-columns: 1fr; gap: 18px; list-style: none; padding: 0; }
+.medals.md-groups > li.md-cat { display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.md-cat h4 { margin: 0 0 8px; font-family: var(--cond); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: .82rem; color: var(--ivory); }
+.md-cat h4 small { color: var(--ivory-dim); margin-left: 6px; letter-spacing: .06em; }
+.md-cat ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 900px) { .md-cat ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.md-cat ul li { position: relative; display: grid; gap: 2px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.md-cat ul li.t1 { --mc: 196,140,96; } .md-cat ul li.t2 { --mc: 200,206,214; } .md-cat ul li.t3 { --mc: 230,200,120; }
+.md-cat ul li.got { border-color: rgba(var(--mc), .65); background-image: radial-gradient(120% 80% at 20% -10%, rgba(var(--mc), .16), transparent 60%); }
+.md-cat ul li.got .md-ic { color: rgb(var(--mc)); filter: drop-shadow(0 0 7px rgba(var(--mc), .7)); }
+.md-cat ul li.got b { color: rgb(var(--mc)); }
+.md-cat ul li::after { content: ""; position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: 50%; background: rgba(var(--mc), .35); }
+.md-cat ul li.got::after { background: rgb(var(--mc)); box-shadow: 0 0 8px rgba(var(--mc), .9); }

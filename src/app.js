@@ -660,11 +660,14 @@
   });
   $('#rSave').addEventListener('click', () => {
     const s = st2(); s.history = s.history || [];
+    const before = new Set(medals().filter((m) => m[2]).map((m) => m[0]));
     s.history.push({ at: new Date().toISOString(), key: R.w.key, title: R.w.title, secs: R.secs, feel: R.feel, phase: (s.plan && s.plan.phase) || 1 });
     if (s.plan && s.plan.workouts[R.w.key]) adjAfterRun(R.w.key, R.feel);
     const wasConfront = R.w.key === 'confronto';
     if (wasConfront) onConfrontWon();
-    save2(); toast(wasConfront ? 'Viktor Torpor caiu.' : 'Treino salvo no histórico.'); R = null; go(wasConfront ? 'victory' : 'workout');
+    save2();
+    const fresh = medals().filter((m) => m[2] && !before.has(m[0])).map((m) => m[0]);
+    toast(wasConfront ? 'Viktor Torpor caiu.' : fresh.length ? `Medalha nova: ${fresh.join(', ')}` : 'Treino salvo no histórico.'); R = null; go(wasConfront ? 'victory' : 'workout');
   });
 
   /* ---------- Etapa 4: Central, abas, biblioteca, progresso, agente, configurações ---------- */
@@ -891,23 +894,71 @@
     for (let s = new Date(first); s <= new Date(); s.setDate(s.getDate() + 7)) if (Object.keys(doneDays(new Date(s))).length >= plan.week.length) n++;
     return n;
   }
+  // medalhas: [nome, como ganhar, conquistada, categoria, nível (1 bronze, 2 prata, 3 ouro)]
   function medals() {
     const s = st2(), H = hist(), plan = s.plan, keys = plan ? ORDER.filter((k) => plan.workouts[k] && !plan.workouts[k].optional) : [];
     const [ph, pm] = prefs().time.split(':').map(Number), target = ph * 60 + pm;
-    const onTime = H.filter((h) => { const d = new Date(h.at), m = d.getHours() * 60 + d.getMinutes() - Math.round((h.secs || 0) / 60); return Math.abs(m - target) <= 60; }).length;
-    return [
-      ['Primeira missão', 'Terminar o primeiro treino guiado', H.length >= 1],
-      ['Trio completo', 'Fazer todos os treinos do plano ao menos uma vez', keys.length > 0 && keys.every((k) => H.some((h) => h.key === k))],
-      ['Semana cumprida', 'Fazer todos os treinos de uma semana', weeksComplete() >= 1],
-      ['Três semanas seguidas', 'Cumprir o plano por 3 semanas seguidas', streakWeeks() >= 3],
-      ['Dez treinos', 'Chegar a 10 treinos', H.length >= 10],
-      ['Vinte e cinco treinos', 'Chegar a 25 treinos', H.length >= 25],
-      ['Pontual', 'Treinar 5 vezes perto do seu horário', onTime >= 5],
-      ['Relatório em dia', 'Marcar o esforço em 10 treinos', H.filter((h) => h.feel).length >= 10],
-      ['Fase 2', 'Subir para a fase de volume', (s.maxPhase || (plan && plan.phase) || 1) >= 2],
-      ['Ciclo completo', 'Passar pelas 3 fases', (s.cycles || 0) >= 1],
-      ['Queda da LETARGO', 'Vencer o confronto final', (s.victories || 0) >= 1]
+    const startMin = (h) => { const d = new Date(h.at); return d.getHours() * 60 + d.getMinutes() - Math.round((h.secs || 0) / 60); };
+    const onTime = H.filter((h) => Math.abs(startMin(h) - target) <= 60).length;
+    const n = H.length, mins = Math.round(H.reduce((a, h) => a + (h.secs || 0), 0) / 60);
+    const cnt = (k) => H.filter((h) => h.key === k).length, has = (k) => cnt(k) > 0;
+    const isX = (h) => EXTRA_KEYS.includes(h.key), xN = H.filter(isX).length, xKinds = new Set(H.filter(isX).map((h) => h.key)).size;
+    const days = new Set(H.map((h) => new Date(h.at).toDateString()));
+    let run = 0, bestRun = 0; [...days].map((d) => new Date(d).getTime()).sort((a, b) => a - b).forEach((t, i, a) => { run = i && t - a[i - 1] <= 864e5 + 36e5 ? run + 1 : 1; bestRun = Math.max(bestRun, run); });
+    const dayMax = Math.max(0, ...[...days].map((d) => H.filter((h) => new Date(h.at).toDateString() === d).length));
+    const early = H.some((h) => startMin(h) < 8 * 60), late = H.some((h) => startMin(h) >= 21 * 60);
+    const weekend = H.some((h) => [0, 6].includes(new Date(h.at).getDay()));
+    const feels = (f) => H.filter((h) => h.feel === f).length, longest = Math.max(0, ...H.map((h) => h.secs || 0));
+    const months = new Set(H.map((h) => { const d = new Date(h.at); return d.getFullYear() * 12 + d.getMonth(); })).size;
+    const V = plan ? Vilao.state(plan, H, s.season) : null, downs = V ? V.lts.filter((l) => l.defeated).length : 0;
+    const ph2 = s.maxPhase || (plan && plan.phase) || 1, wc = weeksComplete(), sw = Math.max(streakWeeks(), longestWeeks());
+    const op = (k) => [`Operação ${opName(k)}`, `Completar o Treino ${label(k)} 5 vezes`, cnt(k) >= 5, 'Operações', 2];
+    const M = [
+      ['Primeira missão', 'Terminar o primeiro treino guiado', n >= 1, 'Começo', 1],
+      ['Recruta dedicado', 'Fazer 3 treinos', n >= 3, 'Começo', 1],
+      ['Trio completo', 'Fazer todos os treinos do plano ao menos uma vez', keys.length > 0 && keys.every(has), 'Começo', 2],
+      ['Dez treinos', 'Chegar a 10 treinos', n >= 10, 'Volume', 1],
+      ['Vinte e cinco treinos', 'Chegar a 25 treinos', n >= 25, 'Volume', 2],
+      ['Cinquenta treinos', 'Chegar a 50 treinos', n >= 50, 'Volume', 2],
+      ['Centurião', 'Chegar a 100 treinos', n >= 100, 'Volume', 3],
+      ['Duzentos', 'Chegar a 200 treinos', n >= 200, 'Volume', 3],
+      ['Uma hora em campo', 'Somar 60 minutos de treino', mins >= 60, 'Tempo', 1],
+      ['Dez horas em campo', 'Somar 10 horas de treino', mins >= 600, 'Tempo', 2],
+      ['Cinquenta horas', 'Somar 50 horas de treino', mins >= 3000, 'Tempo', 3],
+      ['Missão longa', 'Fazer um treino de 30 minutos ou mais', longest >= 1800, 'Tempo', 1],
+      ['Semana cumprida', 'Fazer todos os treinos de uma semana', wc >= 1, 'Constância', 1],
+      ['Três semanas seguidas', 'Cumprir o plano por 3 semanas seguidas', sw >= 3, 'Constância', 2],
+      ['Mês de ferro', 'Cumprir o plano por 4 semanas seguidas', sw >= 4, 'Constância', 2],
+      ['Doze semanas', 'Cumprir o plano por 12 semanas seguidas', sw >= 12, 'Constância', 3],
+      ['Três dias seguidos', 'Treinar 3 dias seguidos (extras contam)', bestRun >= 3, 'Constância', 1],
+      ['Sete dias seguidos', 'Treinar 7 dias seguidos (extras contam)', bestRun >= 7, 'Constância', 3],
+      ['Três meses', 'Treinar em 3 meses diferentes', months >= 3, 'Constância', 2],
+      op(plan && plan.workouts.AB ? 'AB' : 'A'), op('B'), op('C'),
+      ['Operação NÚCLEO', 'Completar o Treino D 5 vezes', cnt('D') >= 5, 'Operações', 2],
+      ['Mestre de operações', 'Completar cada treino do plano 20 vezes', keys.length > 0 && keys.every((k) => cnt(k) >= 20), 'Operações', 3],
+      ['Dia dobrado', 'Fazer 2 treinos no mesmo dia', dayMax >= 2, 'Operações', 1],
+      ['Primeiro extra', 'Fazer um treino extra', xN >= 1, 'Reserva', 1],
+      ['Explorador', 'Fazer 5 treinos extras diferentes', xKinds >= 5, 'Reserva', 2],
+      ['Arsenal completo', `Fazer todos os ${EXTRA_KEYS.length} treinos extras`, xKinds >= EXTRA_KEYS.length, 'Reserva', 3],
+      ['Reserva ativa', 'Fazer 20 treinos extras', xN >= 20, 'Reserva', 2],
+      ['Pontual', 'Treinar 5 vezes perto do seu horário', onTime >= 5, 'Horário', 1],
+      ['Relógio suíço', 'Treinar 25 vezes perto do seu horário', onTime >= 25, 'Horário', 3],
+      ['Madrugador', 'Começar um treino antes das 8h', early, 'Horário', 1],
+      ['Turno da noite', 'Começar um treino depois das 21h', late, 'Horário', 1],
+      ['Fim de semana', 'Treinar num sábado ou domingo', weekend, 'Horário', 1],
+      ['Relatório em dia', 'Marcar o esforço em 10 treinos', H.filter((h) => h.feel).length >= 10, 'Esforço', 1],
+      ['Na medida', 'Marcar "na medida" 10 vezes', feels('medida') >= 10, 'Esforço', 2],
+      ['Sem medo do pesado', 'Encarar 5 treinos marcados como pesados', feels('pesado') >= 5, 'Esforço', 2],
+      ['Primeiro tenente', 'Neutralizar um tenente da LETARGO', downs >= 1, 'LETARGO', 1],
+      ['Dois tenentes', 'Neutralizar dois tenentes', downs >= 2, 'LETARGO', 2],
+      ['Queda da LETARGO', 'Vencer o confronto final', (s.victories || 0) >= 1, 'LETARGO', 3],
+      ['Duas temporadas', 'Vencer a LETARGO duas vezes', (s.victories || 0) >= 2, 'LETARGO', 3],
+      ['Dossiê lido', 'Ler uma mensagem interceptada', !!s.readIc, 'LETARGO', 1],
+      ['Fase 2', 'Subir para a fase de volume', ph2 >= 2, 'Fases', 2],
+      ['Fase 3', 'Subir para a fase de intensidade', ph2 >= 3, 'Fases', 2],
+      ['Ciclo completo', 'Passar pelas 3 fases', (s.cycles || 0) >= 1, 'Fases', 3]
     ];
+    return M.filter((m, i) => M.findIndex((x) => x[0] === m[0]) === i && !(m[0] === 'Operação NÚCLEO' && !(plan && plan.workouts.D)));
   }
 
   /* progresso */
@@ -972,7 +1023,10 @@
     }).join('');
     // medalhas
     const M = medals(), got = M.filter((m) => m[2]).length;
-    $('#pgMedals').innerHTML = M.map(([t, d, ok]) => `<li class="${ok ? 'got' : 'locked'}"><svg class="ic md-ic" aria-hidden="true"><use href="#i-medal"/></svg><b>${t}</b><small>${d}</small><span class="sr-only">${ok ? 'conquistada' : 'bloqueada'}</span></li>`).join('');
+    const TIER = ['', 'bronze', 'prata', 'ouro'], cats = [...new Set(M.map((m) => m[3]))];
+    $('#pgMedals').innerHTML = cats.map((c) => { const L = M.filter((m) => m[3] === c);
+      return `<li class="md-cat"><h4>${c} <small>${L.filter((m) => m[2]).length}/${L.length}</small></h4><ul>${L.map(([t, d, ok, , tier]) => `<li class="${ok ? 'got' : 'locked'} t${tier}"><svg class="ic md-ic" aria-hidden="true"><use href="#i-medal"/></svg><b>${t}</b><small>${d}</small><span class="sr-only">${ok ? 'conquistada' : 'bloqueada'}, ${TIER[tier]}</span></li>`).join('')}</ul></li>`; }).join('');
+    $('#pgMedalsN').textContent = `${got} de ${M.length}`;
     $('#pgMedals').setAttribute('aria-label', `${got} de ${M.length} medalhas`);
     // histórico com detalhes
     const byM = {}; H.slice().reverse().forEach((h) => { const d = new Date(h.at), k2 = `${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`; (byM[k2] = byM[k2] || []).push(h); });
