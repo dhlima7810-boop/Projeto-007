@@ -2792,7 +2792,7 @@ const Figure = (() => {
 const Figure3D = (() => {
   const GROUPS = ['none', 'chest', 'core', 'back', 'glutes', 'quads'];
   const GI = Object.fromEntries(GROUPS.map((g, i) => [g, i]));
-  const MAT = { base: 0, mus: 1, chest: 2, core: 3, back: 4, glutes: 5, quads: 6 };
+  const MAT = { base: 0, mus: 1, chest: 2, core: 3, back: 4, glutes: 5, quads: 6, head: 7 };
 
   /* ---------- montagem do corpo ----------
      joints: nomes → índice no uniforme uJ. Elipsoides: centro, eixo u (com raio), eixo v (com raio), raio w. */
@@ -2800,24 +2800,26 @@ const Figure3D = (() => {
   const JI = Object.fromEntries(J.map((n, i) => [n, i]));
   // cones arredondados: [a, b, r1, r2, grupo de limite]
   const RC = [
-    ['neck0', 'neck1', 2.4, 1.9, 'T'],
-    ['hipA', 'kA', 3.1, 2.15, 'LA'], ['kA', 'aA', 2.2, 1.25, 'LA'], ['aA', 'tA', 1.15, 0.75, 'LA'],
-    ['hipB', 'kB', 3.1, 2.15, 'LB'], ['kB', 'aB', 2.2, 1.25, 'LB'], ['aB', 'tB', 1.15, 0.75, 'LB'],
-    ['shA', 'eA', 2.1, 1.65, 'AA'], ['eA', 'hA', 1.65, 1.05, 'AA'],
-    ['shB', 'eB', 2.1, 1.65, 'AB'], ['eB', 'hB', 1.65, 1.05, 'AB']
+    ['neck0', 'neck1', 2.3, 1.85, 'T'],
+    ['hipA', 'kA', 2.9, 2.0, 'LA'], ['kA', 'aA', 1.95, 1.1, 'LA'], ['aA', 'tA', 1.0, 0.6, 'LA'],
+    ['hipB', 'kB', 2.9, 2.0, 'LB'], ['kB', 'aB', 1.95, 1.1, 'LB'], ['aB', 'tB', 1.0, 0.6, 'LB'],
+    ['shA', 'eA', 1.9, 1.45, 'AA'], ['eA', 'hA', 1.45, 0.95, 'AA'],
+    ['shB', 'eB', 1.9, 1.45, 'AB'], ['eB', 'hB', 1.45, 0.95, 'AB']
   ];
   // elipsoides: [nome, raios [ru, rv, rw], material, grupo de limite]
+  // como nos corpos da tela de Treinos: quase tudo é músculo cinza, com o corpo escuro aparecendo só nas divisões
+  const LEG = (s) => [['quad' + s, [7.6, 2.2, 1.9], 'quads'], ['vlat' + s, [6.6, 1.9, 1.9], 'quads'], ['vmed' + s, [3.3, 1.8, 1.6], 'quads'], ['add' + s, [5.8, 1.7, 1.8], 'mus'],
+    ['ham' + s, [7.0, 2.4, 2.0], 'mus'], ['calf' + s, [4.6, 2.1, 2.0], 'mus'], ['sol' + s, [4.4, 1.7, 1.4], 'mus'], ['tib' + s, [5.0, 1.0, 1.0], 'mus'], ['foot' + s, [4.7, 1.75, 1.2], 'mus']].map((e) => [...e, 'L' + s]);
+  const ARM = (s) => [['delt' + s, [3.2, 3.0, 3.0], 'mus'], ['bic' + s, [4.4, 1.75, 1.65], 'mus'], ['tri' + s, [4.8, 1.8, 1.7], 'mus'], ['farm' + s, [4.3, 1.75, 1.6], 'mus'], ['hand' + s, [2.1, 1.4, 0.9], 'mus']].map((e) => [...e, 'A' + s]);
   const EL = [
-    ['pelvis', [4.4, 6.3, 4.3], 'base', 'T'], ['waist', [6.0, 5.6, 4.0], 'base', 'T'], ['ribs', [7.2, 7.3, 5.0], 'base', 'T'],
-    ['pecA', [3.3, 4.2, 2.1], 'chest', 'T'], ['pecB', [3.3, 4.2, 2.1], 'chest', 'T'],
-    ['abs', [6.0, 2.8, 1.55], 'core', 'T'], ['oblA', [4.4, 1.5, 2.7], 'core', 'T'], ['oblB', [4.4, 1.5, 2.7], 'core', 'T'],
-    ['latA', [6.2, 3.4, 2.2], 'back', 'T'], ['latB', [6.2, 3.4, 2.2], 'back', 'T'], ['trap', [3.6, 6.2, 2.1], 'back', 'T'], ['erect', [5.0, 2.5, 1.4], 'back', 'T'],
-    ['gluA', [3.9, 3.4, 3.0], 'glutes', 'T'], ['gluB', [3.9, 3.4, 3.0], 'glutes', 'T'],
-    ['head', [4.5, 3.55, 3.95], 'base', 'T'],
-    ['quadA', [8.0, 2.9, 2.4], 'quads', 'LA'], ['hamA', [7.0, 2.6, 2.1], 'mus', 'LA'], ['calfA', [4.8, 2.2, 2.1], 'mus', 'LA'],
-    ['quadB', [8.0, 2.9, 2.4], 'quads', 'LB'], ['hamB', [7.0, 2.6, 2.1], 'mus', 'LB'], ['calfB', [4.8, 2.2, 2.1], 'mus', 'LB'],
-    ['deltA', [3.1, 3.0, 3.0], 'mus', 'AA'], ['bicA', [4.5, 1.8, 1.7], 'mus', 'AA'], ['triA', [4.8, 1.8, 1.7], 'mus', 'AA'], ['farmA', [4.0, 1.75, 1.6], 'mus', 'AA'],
-    ['deltB', [3.1, 3.0, 3.0], 'mus', 'AB'], ['bicB', [4.5, 1.8, 1.7], 'mus', 'AB'], ['triB', [4.8, 1.8, 1.7], 'mus', 'AB'], ['farmB', [4.0, 1.75, 1.6], 'mus', 'AB']
+    ['pelvis', [4.2, 6.0, 4.1], 'base', 'T'], ['waist', [6.0, 5.3, 3.8], 'base', 'T'], ['ribs', [7.0, 7.0, 4.8], 'base', 'T'], ['head', [4.5, 3.55, 3.95], 'head', 'T'],
+    ['pecA', [3.4, 4.2, 2.2], 'chest', 'T'], ['pecB', [3.4, 4.2, 2.2], 'chest', 'T'],
+    ['abA1', [1.6, 1.55, 1.05], 'core', 'T'], ['abB1', [1.6, 1.55, 1.05], 'core', 'T'], ['abA2', [1.6, 1.55, 1.05], 'core', 'T'], ['abB2', [1.6, 1.55, 1.05], 'core', 'T'],
+    ['abA3', [1.8, 1.55, 1.05], 'core', 'T'], ['abB3', [1.8, 1.55, 1.05], 'core', 'T'], ['oblA', [4.4, 1.5, 2.8], 'core', 'T'], ['oblB', [4.4, 1.5, 2.8], 'core', 'T'],
+    ['serA', [2.6, 1.0, 1.5], 'mus', 'T'], ['serB', [2.6, 1.0, 1.5], 'mus', 'T'],
+    ['latA', [6.2, 3.4, 2.2], 'back', 'T'], ['latB', [6.2, 3.4, 2.2], 'back', 'T'], ['trap', [3.6, 6.2, 2.1], 'back', 'T'], ['erect', [5.0, 2.5, 1.5], 'back', 'T'],
+    ['gluA', [3.9, 3.4, 3.0], 'glutes', 'T'], ['gluB', [3.9, 3.4, 3.0], 'glutes', 'T'], ['scmA', [2.5, 0.8, 0.8], 'mus', 'T'], ['scmB', [2.5, 0.8, 0.8], 'mus', 'T'],
+    ...LEG('A'), ...LEG('B'), ...ARM('A'), ...ARM('B')
   ];
   const EI = Object.fromEntries(EL.map((e, i) => [e[0], i]));
   const BOUNDS = ['T', 'LA', 'LB', 'AA', 'AB'];
@@ -2834,12 +2836,12 @@ const Figure3D = (() => {
     let body = '';
     BOUNDS.forEach((b, bi) => {
       const P = parts[b];
-      body += `  { float bd = length(p - uB[${bi}].xyz) - uB[${bi}].w;\n    if (bd > 1.5) { if (bd < res.x) res = vec2(bd, res.y); } else {\n`;
+      body += `  { float bd = length(p - uB[${bi}].xyz) - uB[${bi}].w;\n    if (bd > 1.5) { if (bd < res.x) res = vec2(bd, -1.0); } else {\n`;
       body += `    float db = ${P.base[0]};\n`;
       P.base.slice(1).forEach((c) => { body += `    db = smin(db, ${c}, 1.1);\n`; });
-      body += `    float dm = 1e5; float mm = 1.0; float t;\n`;
-      P.mus.forEach(([c, m]) => { body += `    t = ${c}; if (t < dm) { dm = t; mm = ${m}.0; }\n`; });
-      body += `    float d = smin(db, dm, 0.32);\n    float mat = dm < db + 0.12 ? mm : 0.0;\n    float mt = d < res.x ? mat : res.y; res = vec2(res.x > 1e4 ? d : smin(res.x, d, 1.5), mt);\n  } }\n`;
+      body += `    float dm = 1e5; float dm2 = 1e5; float mm = 1.0; float t;\n`;
+      P.mus.forEach(([c, m]) => { body += `    t = ${c}; if (t < dm) { dm2 = dm; dm = t; mm = ${m}.0; } else if (t < dm2) dm2 = t;\n`; });
+      body += `    float d = smin(db, dm, 0.2);\n    float mat = dm < db + 0.2 ? mm : 0.0;\n    float cr = (1.0 - smoothstep(0.0, 0.5, dm2 - dm)) * (1.0 - smoothstep(0.1, 0.7, dm - d));\n    if (d < res.x) gC = cr;\n    float mt = (d < res.x || res.y < 0.0) ? mat : res.y; res = vec2(res.x > 1e4 || res.y < 0.0 ? min(res.x, d) : smin(res.x, d, 1.2), mt);\n  } }\n`;
     });
     return `#version 300 es
 precision highp float;
@@ -2864,8 +2866,9 @@ float sdEl(vec3 p, int i, vec3 r) {
   vec3 q = p - c; vec3 l = vec3(dot(q, u), dot(q, v), dot(q, w));
   float k0 = length(l / r); float k1 = length(l / (r * r)); return k0 * (k0 - 1.0) / max(k1, 1e-4);
 }
+float gC = 0.0;
 vec2 map(vec3 p) {
-  vec2 res = vec2(1e5, 0.0);
+  vec2 res = vec2(1e5, 0.0); gC = 0.0;
 ${body}  return res;
 }
 vec3 nrm(vec3 p) {
@@ -2886,27 +2889,30 @@ void main() {
   float tf = rd.y < -1e-3 ? (uFloor - ro.y) / rd.y : 1e9;
   // limite geral
   vec3 oc = ro - uAll.xyz; float b = dot(oc, rd); float c = dot(oc, oc) - uAll.w * uAll.w; float hdisc = b * b - c;
-  float t = 1e9; vec2 hit = vec2(0.0);
+  float t = 1e9; vec2 hit = vec2(0.0); float mind = 1e5, mint = 0.0, minm = 0.0;
   if (hdisc > 0.0) {
     float sq = sqrt(hdisc); float t0 = max(-b - sq, 0.0), t1 = -b + sq; float tt = t0;
     for (int i = 0; i < 110; i++) {
       vec2 h = map(ro + rd * tt);
       if (h.x < 0.012 * (1.0 + tt * 0.02)) { t = tt; hit = h; break; }
-      tt += h.x * 0.92; if (tt > t1 || tt > tf) break;
+      if (h.x < mind) { mind = h.x; mint = tt; minm = h.y; }
+      tt += max(h.x * 0.85, 0.02); if (tt > t1 || tt > tf) break;
     }
   }
   vec3 V = -rd; vec3 camR = uCam[0], camU = uCam[1], camB = uCam[2];
   if (t < 1e8) {
     vec3 p = ro + rd * t, n = nrm(p);
+    map(p); float crease = gC;
     float m = hit.y; float occ = ao(p, n);
     vec3 L = normalize(-camR * 0.55 + camU * 0.85 + camB * 0.55);
     vec3 L2 = normalize(camR * 0.9 + camU * 0.1 - camB * 0.4);
     float dif = max(dot(n, L), 0.0), dif2 = max(dot(n, L2), 0.0);
     float fr = pow(1.0 - max(dot(n, V), 0.0), 2.6);
     float sp = pow(max(dot(reflect(-L, n), V), 0.0), 28.0);
-    vec3 alb = m < 0.5 ? vec3(0.2, 0.205, 0.215) : vec3(0.4, 0.41, 0.43);
+    vec3 alb = m < 0.5 ? vec3(0.075, 0.078, 0.085) : vec3(0.5, 0.51, 0.53);
     float on = 0.0;
-    if (m > 1.5) { int gi = int(m + 0.5) - 1; on = uOn[gi]; }
+    if (m > 6.5) alb = vec3(0.24, 0.245, 0.26);
+    else if (m > 1.5) { int gi = int(m + 0.5) - 1; on = uOn[gi]; }
     vec3 gold = vec3(0.86, 0.68, 0.36);
     alb = mix(alb, gold, on);
     vec3 col = alb * (0.22 * occ + 1.05 * dif * (0.55 + 0.45 * occ) + 0.35 * dif2);
@@ -2914,10 +2920,16 @@ void main() {
     vec3 rimC = mix(vec3(0.91, 0.9, 0.86), vec3(1.0, 0.86, 0.55), on);
     col += rimC * fr * (0.9 + 0.6 * on);
     col += gold * on * (0.12 + 0.28 * uGlow);
-    col *= mix(0.65, 1.0, occ);
+    col *= mix(0.6, 1.0, occ);
+    col *= 1.0 - 0.78 * crease;
     col = pow(col, vec3(0.92));
     outColor = vec4(col, 1.0);
-  } else if (tf < 1e8) {
+  } else {
+    // contorno claro em volta do corpo, como nos desenhos da tela de Treinos
+    float px = mint * 2.0 * uFov / uRes.y;
+    float ol = 1.0 - smoothstep(px * 0.6, px * 2.2, mind);
+    vec4 bg = vec4(0.0);
+    if (tf < 1e8) {
     vec3 p = ro + rd * tf;
     vec2 q = p.xz - uTgt.xz; float r = length(q);
     float glow = exp(-r * r / 900.0);
@@ -2926,8 +2938,16 @@ void main() {
     float sh = floorShade(p);
     vec3 col = vec3(0.72, 0.6, 0.33) * (0.18 + 0.22 * line) * (1.0 - sh);
     a = clamp(a + sh * glow * 1.2, 0.0, 1.0);
-    outColor = vec4(col * a, a);
-  } else outColor = vec4(0.0);
+    bg = vec4(col * a, a);
+    }
+    float onM = 0.0; if (minm > 1.5 && minm < 6.5) { int gi = int(minm + 0.5) - 1; onM = uOn[gi]; }
+    vec3 oc2 = mix(vec3(0.91, 0.9, 0.86), vec3(1.0, 0.82, 0.45), onM);
+    // halo dourado em volta do músculo trabalhado: aparece mesmo quando ele está virado para o chão
+    float halo = onM * (1.0 - smoothstep(0.0, 3.2, mind)) * (0.35 + 0.4 * uGlow);
+    vec3 hc = vec3(0.95, 0.74, 0.36) * halo;
+    vec4 c1 = vec4(bg.rgb + hc, clamp(bg.a + halo, 0.0, 1.0));
+    outColor = vec4(mix(c1.rgb, oc2, ol * 0.95), mix(c1.a, 1.0, ol * 0.95));
+  }
 }`;
   }
 
@@ -2989,7 +3009,7 @@ in vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
   }
 
   function bodyData(p) {
-    const d = nz(sub(p.sh, p.hip)), f = fwdOf(d), at = (t) => add(p.hip, mul(d, t));
+    const d = nz(sub(p.sh, p.hip)), f = mul(fwdOf(d), -1), at = (t) => add(p.hip, mul(d, t));
     const Jv = {
       neck0: add(p.sh, mul(d, -1.5)), neck1: add(p.sh, mul(d, 2.4)),
       hipA: p.hipA, kA: p.kA, aA: p.aA, tA: p.tA, hipB: p.hipB, kB: p.kB, aB: p.aB, tB: p.tB,
@@ -3002,7 +3022,10 @@ in vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
     el('waist', at(8), d, S);
     el('ribs', add(at(15.2), mul(f, 0.2)), d, S);
     el('pecA', add(add(at(16.4), mul(f, 3.3)), mul(S, 3.5)), d, S); el('pecB', add(add(at(16.4), mul(f, 3.3)), mul(S, -3.5)), d, S);
-    el('abs', add(at(8.4), mul(f, 2.55)), d, S);
+    [[11.4, 1], [8.5, 2], [5.5, 3]].forEach(([t, i]) => { el('abA' + i, add(add(at(t), mul(f, 2.75)), mul(S, 1.6)), d, S); el('abB' + i, add(add(at(t), mul(f, 2.75)), mul(S, -1.6)), d, S); });
+    el('serA', add(add(at(13.2), mul(f, 1.9)), mul(S, 5.3)), d, S); el('serB', add(add(at(13.2), mul(f, 1.9)), mul(S, -5.3)), d, S);
+    const nk = mix3(Jv.neck0, Jv.neck1, 0.55);
+    el('scmA', add(add(nk, mul(f, 0.9)), mul(S, 1.0)), d, S); el('scmB', add(add(nk, mul(f, 0.9)), mul(S, -1.0)), d, S);
     el('oblA', add(add(at(8.8), mul(f, 0.9)), mul(S, 4.1)), d, S); el('oblB', add(add(at(8.8), mul(f, 0.9)), mul(S, -4.1)), d, S);
     el('latA', add(add(at(13.6), mul(f, -2.8)), mul(S, 4.3)), d, S); el('latB', add(add(at(13.6), mul(f, -2.8)), mul(S, -4.3)), d, S);
     el('trap', add(at(19.6), mul(f, -1.9)), d, S);
@@ -3014,22 +3037,30 @@ in vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
     ['A', 'B'].forEach((s) => {
       const hipS = Jv['hip' + s], k = Jv['k' + s], a = Jv['a' + s], sg = s === 'A' ? 1 : -1;
       const ut = nz(sub(k, hipS)), ft = fwdOf(ut), us = nz(sub(a, k)), fs = fwdOf(us);
-      el('quad' + s, add(mix3(hipS, k, 0.48), mul(ft, 1.25)), ut, S);
-      el('ham' + s, add(mix3(hipS, k, 0.5), mul(ft, -1.15)), ut, S);
-      el('calf' + s, add(mix3(k, a, 0.3), mul(fs, -1.0)), us, S);
+      el('quad' + s, add(mix3(hipS, k, 0.45), mul(ft, 1.55)), ut, S);
+      el('vlat' + s, add(add(mix3(hipS, k, 0.52), mul(ft, 0.5)), mul(S, 1.75 * sg)), ut, S);
+      el('vmed' + s, add(add(mix3(hipS, k, 0.8), mul(ft, 0.9)), mul(S, -1.25 * sg)), ut, S);
+      el('add' + s, add(add(mix3(hipS, k, 0.3), mul(ft, 0.2)), mul(S, -1.7 * sg)), ut, S);
+      el('ham' + s, add(mix3(hipS, k, 0.5), mul(ft, -1.2)), ut, S);
+      el('calf' + s, add(mix3(k, a, 0.28), mul(fs, -1.05)), us, S);
+      el('sol' + s, add(mix3(k, a, 0.6), mul(fs, -0.6)), us, S);
+      el('tib' + s, add(add(mix3(k, a, 0.42), mul(fs, 1.15)), mul(S, 0.45 * sg)), us, S);
+      const t = Jv['t' + s], uft = nz(sub(t, a));
+      el('foot' + s, add(mix3(a, t, 0.4), [0, -0.3, 0]), uft, S);
       const sh = Jv['sh' + s], e = Jv['e' + s], h = Jv['h' + s];
       const ua = nz(sub(e, sh)), fa = fwdOf(ua), uf = nz(sub(h, e));
       el('delt' + s, add(add(sh, mul(S, 0.3 * sg)), mul(ua, 0.9)), ua, S);
       el('bic' + s, add(mix3(sh, e, 0.55), mul(fa, 0.85)), ua, S);
       el('tri' + s, add(mix3(sh, e, 0.5), mul(fa, -0.9)), ua, S);
-      el('farm' + s, add(mix3(e, h, 0.32), mul(fwdOf(uf), 0.3)), uf, S);
+      el('farm' + s, add(mix3(e, h, 0.33), mul(fwdOf(uf), 0.3)), uf, S);
+      el('hand' + s, add(h, mul(uf, 1.3)), uf, S);
     });
     // limites: centro e raio de cada parte
     const bound = (pts, pad) => { let c = [0, 0, 0]; pts.forEach((q) => { c = add(c, q); }); c = mul(c, 1 / pts.length); let r = 0; pts.forEach((q) => { r = Math.max(r, len(sub(q, c))); }); return [...c, r + pad]; };
     const B = [
       bound([p.hip, p.sh, p.head, at(-2)], 8.5),
-      bound([Jv.hipA, Jv.kA, Jv.aA, Jv.tA], 4.5), bound([Jv.hipB, Jv.kB, Jv.aB, Jv.tB], 4.5),
-      bound([Jv.shA, Jv.eA, Jv.hA], 4.2), bound([Jv.shB, Jv.eB, Jv.hB], 4.2)
+      bound([Jv.hipA, Jv.kA, Jv.aA, Jv.tA], 5), bound([Jv.hipB, Jv.kB, Jv.aB, Jv.tB], 5),
+      bound([Jv.shA, Jv.eA, Jv.hA], 5), bound([Jv.shB, Jv.eB, Jv.hB], 5)
     ];
     return { Jv, E, B };
   }
