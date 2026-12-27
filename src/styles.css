@@ -1198,3 +1198,16 @@ body::before { content: ""; position: fixed; inset: 0; z-index: 99; pointer-even
 .atk-face { width: 60px; height: 60px; }
 .atk-b { flex-wrap: nowrap; }
 .atk-b .btn { flex: 1 1 auto; white-space: nowrap; }
+
+/* ===== demonstração 3D ===== */
+.f3-on { position: relative; }
+.f3-on canvas { cursor: grab; touch-action: pan-y; }
+.f3-on canvas.grab { cursor: grabbing; }
+.f3-ui { position: absolute; left: 0; right: 0; top: 8px; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.f3-views { pointer-events: auto; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(9,9,9,.7); border: 1px solid rgba(184,154,85,.3); backdrop-filter: blur(8px); }
+.f3-views button { min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 0; background: none; color: var(--ivory-dim); font-family: var(--cond); font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+.f3-views button.on, .f3-views button[aria-pressed="true"] { background: var(--gold); color: #0b0b0b; }
+.f3-hint { margin: 0; font-family: var(--cond); font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(232,230,223,.55); transition: opacity .6s; }
+.f3-ui.used .f3-hint { opacity: 0; }
+.x-demo.f3-on #xDemo, .r-visual.f3-on #rDemo { aspect-ratio: 1 / 1; width: 100%; height: auto; display: block; }
+@media (min-width: 900px) { .x-demo.f3-on #xDemo { aspect-ratio: 5 / 4; } }
