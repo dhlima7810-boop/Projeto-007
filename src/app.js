@@ -583,11 +583,48 @@
       done: () => play((c) => { [[392, 0], [494, 0.08], [587, 0.16], [784, 0.3]].forEach(([f, at]) => { tone(c, { f, at, d: 1.1, v: 0.06, type: 'triangle' }); tone(c, { f: f / 2, at, d: 1.1, v: 0.03 }); }); }),
       // vilão derrotado: impacto grave
       defeat: () => play((c) => { tone(c, { f: 110, f2: 38, type: 'sine', d: 0.9, v: 0.35, a: 0.003 }); noise(c, { d: 0.7, v: 0.35, lp: 700 }); tone(c, { f: 196, at: 0.25, d: 1.4, v: 0.04, type: 'triangle' }); tone(c, { f: 294, at: 0.25, d: 1.4, v: 0.035, type: 'triangle' }); }),
+      // globo girando: sopro de vento que acompanha a velocidade + estalinhos de catraca a cada 7 graus
+      spin: (() => {
+        let src = null, bp = null, g = null, acc = 0, lastTick = 0, idleT = 0;
+        function nodes(c) {
+          if (src) return;
+          const n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), ch = buf.getChannelData(0);
+          let b = 0; for (let i = 0; i < n; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); ch[i] = b * 6; } // ruído grave
+          src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+          bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9; bp.frequency.value = 300;
+          g = c.createGain(); g.gain.value = 0; src.connect(bp).connect(g).connect(c.destination); src.start();
+        }
+        return (deg, dragging) => {
+          if (!prefs().sfx) return; const c = ctx(); if (!c) return;
+          try {
+            nodes(c); const t = c.currentTime, sp = Math.min(1, deg / 6); // 6 graus por quadro = máximo
+            g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.02 + sp * 0.16, t, 0.05);
+            bp.frequency.setTargetAtTime(220 + sp * 1100, t, 0.06);
+            clearTimeout(idleT); idleT = setTimeout(() => { try { g.gain.setTargetAtTime(0, c.currentTime, 0.12); } catch (_) {} }, 90);
+            acc += deg; const now = performance.now();
+            if (acc >= 7 && now - lastTick > 38) { acc = acc % 7; lastTick = now; tone(c, { f: 1500 + sp * 900, type: 'triangle', d: 0.035, v: dragging ? 0.035 : 0.022, a: 0.001 }); }
+          } catch (_) {}
+        };
+      })(),
       // toque nos botões: clique bem baixo
       click: () => { if (!prefs().clicks) return; const c = ctx(); if (c) try { tone(c, { f: 1800, f2: 900, type: 'square', d: 0.03, v: 0.018, a: 0.001 }); } catch (_) {} }
     };
   })();
   document.addEventListener('pointerdown', (e) => { if (e.target.closest('button, [role="button"], .dock a, label.btn')) Sfx.click(); }, { passive: true });
+  /* tema claro / escuro */
+  function applyTheme(t, announce) {
+    const light = t === 'light'; document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#f2efe7' : '#090909';
+    $$('[data-theme-toggle]').forEach((b) => b.setAttribute('aria-label', light ? 'Mudar para o tema escuro' : 'Mudar para o tema claro'));
+    $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === (light ? 'light' : 'dark'))));
+    if (announce) toast(light ? 'Tema claro ligado.' : 'Tema escuro ligado.');
+  }
+  function setTheme(t) { prefs().theme = t; save2(); applyTheme(t, true); }
+  document.addEventListener('click', (e) => {
+    const tg = e.target.closest('[data-theme-toggle]'); if (tg) { setTheme(prefs().theme === 'light' ? 'dark' : 'light'); return; }
+    const ts = e.target.closest('[data-theme-set]'); if (ts) setTheme(ts.dataset.themeSet);
+  });
+  applyTheme(prefs().theme);
   $('#stSfxTest').addEventListener('click', () => {
     if (!prefs().sfx) { toast('Ligue os efeitos sonoros primeiro.'); return; }
     const seq = [['Alerta da LETARGO', Sfx.alarm], ['Medalha nova', Sfx.medal], ['Fim do treino', Sfx.done], ['Vilão derrotado', Sfx.defeat]];
@@ -736,7 +773,7 @@
   const TABS = ['central', 'trainings', 'library', 'progress', 'agent'];
   const TAB_OF = { central: 'central', trainings: 'trainings', library: 'library', progress: 'progress', agent: 'agent', plan: 'agent', phase: 'agent', threat: 'central', lieutenant: 'central', intercept: 'central', victory: 'central' };
   let lastTab = 'central';
-  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false, music: true, sfx: true, clicks: false }, s.prefs || {}); return s.prefs; }
+  function prefs() { const s = st2(); s.prefs = Object.assign({ vib: true, wake: true, skip: false, time: '15:00', snd: true, rest: 0, calm: false, atk: true, push: false, music: true, sfx: true, clicks: false, theme: 'dark' }, s.prefs || {}); return s.prefs; }
   const timeTxt = () => { const [h, m] = prefs().time.split(':'); return m === '00' ? `${+h}h` : `${+h}h${m}`; };
   const dayIdx = (d = new Date()) => (d.getDay() + 6) % 7;
   const ymd = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -805,7 +842,7 @@
     targets.push({ id: 'extras', x: true, lat: -22.9, lon: -43.2, city: 'Rio de Janeiro', t: `Op. ${opName('X')}`, sub: `${EXTRA_KEYS.length} treinos extras`, rgb: opRgb('X') });
     targets.push({ id: 'threat', lat: 73.5, lon: 95, city: 'Base no Ártico', t: 'LETARGO', sub: V.won ? 'Derrubada' : V.confrontReady ? 'Confronto liberado' : `Ameaça · ${V.overall}%`, threat: !V.won, V });
     if (!globe) {
-      globe = Globe.create($('#globe'), $('#gLayer'), { reduced, base: [-15.8, -47.9] });
+      globe = Globe.create($('#globe'), $('#gLayer'), { reduced, base: [-15.8, -47.9], onSpin: (d, dr) => Sfx.spin(d, dr) });
       $('#gLayer').addEventListener('click', (e) => { const b = e.target.closest('[data-pin]'); if (b) pickTarget(b.dataset.pin, true); });
       $('#gTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-pin]'); if (b) pickTarget(b.dataset.pin, true); });
       hudTimer();

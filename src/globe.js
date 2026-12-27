@@ -43,11 +43,16 @@ const Globe = (() => {
     }
     function proj(p, R, cx, cy) { const q = rot(p); return { x: cx + q[2] * R, y: cy - q[1] * R, z: q[0] }; }
 
+    let pLon = rotLon, pLat = rotLat;
+    function report() { // avisa quanto o globo girou desde o último quadro (só quando é a pessoa que gira)
+      const d = Math.abs(rotLon - pLon) + Math.abs(rotLat - pLat); pLon = rotLon; pLat = rotLat;
+      if (o.onSpin && (drag || Math.abs(vel - 0.045) > 0.03)) o.onSpin(d, !!drag);
+    }
     function frame(now) {
       size();
       const t = (now - t0) / 1000;
       if (!drag && !o.reduced && now > holdTill) { rotLon += vel; vel += (0.045 - vel) * 0.02; }
-      setRot();
+      setRot(); report();
       const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.38;
       ctx.clearRect(0, 0, w, h);
       // brilho de fundo
