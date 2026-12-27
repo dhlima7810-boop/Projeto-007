@@ -40,6 +40,7 @@
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 5L7.5 12l7 7"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 5l7 7-7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -354,8 +355,8 @@
           <div class="c-globe" id="cGlobe">
             <canvas id="globe" aria-hidden="true"></canvas>
             <div class="g-layer" id="gLayer"></div>
-            <span class="hud hud-tl" aria-hidden="true"><b>Sinal</b> seguro<br><span id="hudClock">--:--:--</span></span>
-            <span class="hud hud-tr" aria-hidden="true" id="hudCoord">00°00′N 00°00′W</span>
+            <p class="g-loc" id="hudLoc" role="status" aria-live="polite"><span id="hudCountry"></span><b><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg><span id="hudCity"></span></b><span id="hudGps" class="g-gps"></span></p>
+            <div class="g-mini" id="gMini" hidden><div class="g-mini-h"><span id="gMiniT">Localização</span><button type="button" id="gMiniX" aria-label="Fechar localização"><svg class="ic"><use href="#i-close"/></svg></button></div><canvas id="gMiniCv" aria-hidden="true"></canvas></div>
             <span class="hud hud-bl" aria-hidden="true">Arraste para girar</span>
             <span class="hud hud-br" aria-hidden="true" id="hudOp">OP·007</span>
           </div>

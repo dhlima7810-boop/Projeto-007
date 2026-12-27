@@ -1336,3 +1336,37 @@ html[data-theme="light"] .tarja { background-image: linear-gradient(180deg, #2a2
 .cred-code label { font-family: var(--cond); letter-spacing: .14em; text-transform: uppercase; font-size: .82rem; color: var(--gold-hi); }
 .cred-code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cred-code-row input { flex: 1 1 180px; min-width: 0; }
+
+/* ===== globo preto e branco (radar) ===== */
+.c-globe { background: #000; border-color: rgba(255,255,255,.14); box-shadow: inset 0 0 90px rgba(0,0,0,.9), 0 30px 80px -50px rgba(255,255,255,.18); }
+.c-globe .hud { color: rgba(255,255,255,.5); }
+.c-globe .hud::before { border-color: rgba(255,255,255,.35); }
+.g-loc { position: absolute; left: 18px; top: 16px; margin: 0; display: grid; gap: 2px; pointer-events: none; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .74rem; letter-spacing: .06em; color: rgba(255,255,255,.82); line-height: 1.45; text-transform: uppercase; max-width: 70%; }
+.g-loc b { display: flex; align-items: center; gap: 4px; color: #fff; font-weight: 600; font-size: .95rem; letter-spacing: .05em; margin-left: -18px; }
+.g-loc b .ic { width: 14px; height: 14px; stroke: #fff; stroke-width: 2; fill: none; }
+.g-loc .g-gps { color: rgba(255,255,255,.45); text-transform: none; }
+.g-mini { position: absolute; left: 14px; bottom: 34px; width: min(30%, 150px); border: 1px solid rgba(255,255,255,.4); background: #000; z-index: 2; }
+.g-mini[hidden] { display: none; }
+.g-mini-h { display: flex; justify-content: space-between; align-items: center; padding: 3px 4px 3px 7px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.g-mini-h button { width: 28px; height: 28px; display: grid; place-items: center; background: none; border: 1px solid rgba(255,255,255,.45); color: #fff; padding: 0; cursor: pointer; margin: -4px 0; transform: scale(.72); }
+.g-mini-h button .ic { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+.g-mini-h button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.c-globe .g-mini canvas { position: static; inset: auto; cursor: default; display: block; width: 100%; height: clamp(70px, 22vw, 120px); border-top: 1px solid rgba(255,255,255,.2); }
+.c-globe .g-pin { background: rgba(0,0,0,.72); border-color: rgba(255,255,255,.28); box-shadow: none; backdrop-filter: none; }
+.c-globe .g-pin b { color: #fff; font-size: .82rem; letter-spacing: .08em; }
+.c-globe .g-pin small { color: rgba(255,255,255,.6); }
+.c-globe .g-pin.op small::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--c)); margin-right: 5px; vertical-align: 1px; }
+.c-globe .g-pin.threat { border-color: rgba(208,103,92,.6); }
+.c-globe .g-pin.threat b { color: #f0a197; }
+.c-globe .g-pin.sel, .c-globe .g-pin.op.sel { background: #fff; border-color: #fff; }
+.c-globe .g-pin.sel b, .c-globe .g-pin.sel small { color: #000; }
+.c-globe .g-pin.threat.sel { background: var(--red); border-color: var(--red); }
+.c-globe .g-pin.today:not(.sel) { border-color: rgba(255,255,255,.75); }
+.c-globe .g-pin:hover { border-color: #fff; }
+
+/* alvos que não estão selecionados ficam só com o ponto e o nome da cidade */
+.c-globe .g-pin:not(.sel) { background: none; border-color: transparent; min-height: 32px; padding: 2px 6px; }
+.c-globe .g-pin:not(.sel) small { display: none; }
+.c-globe .g-pin:not(.sel) b { font-size: .7rem; color: rgba(255,255,255,.85); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.c-globe .g-pin.threat:not(.sel) b { color: #f0a197; }
+.c-globe .g-pin.sel { z-index: 2; }

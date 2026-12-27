@@ -112,3 +112,7 @@ Altura e peso são opcionais e nunca servem para comparar corpos. Idade, experi�
 ## Música
 
 A música da abertura é **"Covert Operations"**, de artisticdude, publicada no [OpenGameArt](https://opengameart.org/content/covert-operations) sob licença **CC0** (domínio público). O arquivo `abertura.mp3` é essa faixa com volume normalizado e entrada suave.
+
+## Globo da Central
+
+A Terra do globo usa imagens da NASA em domínio público: Blue Marble (contorno e relevo dos continentes) e Black Marble (luzes das cidades). As missões passam por cidades famosas dos filmes de 007, uma cidade diferente por operação a cada semana.

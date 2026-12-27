@@ -851,18 +851,19 @@
     const ws = weekStart(), dd = doneDays(ws), weekDone = Object.values(dd).flat();
     const V = Vilao.state(ti.plan, hist(), s.season);
     const todayKey = ti.slot && !ti.done.includes(ti.slot.keys[0]) ? ti.slot.keys[0] : null;
-    targets = keys.map((k) => { const [lat, lon, city] = SITES[k]; const w = ti.plan.workouts[k];
-      return { id: `w:${k}`, k, lat, lon, city, t: `Op. ${opName(k)}`, sub: `Treino ${label(k)} · ${w.name}`, rgb: opRgb(k), today: k === todayKey, done: weekDone.includes(k), w }; });
-    targets.push({ id: 'extras', x: true, lat: -22.9, lon: -43.2, city: 'Rio de Janeiro', t: `Op. ${opName('X')}`, sub: `${EXTRA_KEYS.length} treinos extras`, rgb: opRgb('X') });
-    targets.push({ id: 'threat', lat: 73.5, lon: 95, city: 'Base no Ártico', t: 'LETARGO', sub: V.won ? 'Derrubada' : V.confrontReady ? 'Confronto liberado' : `Ameaça · ${V.overall}%`, threat: !V.won, V });
+    targets = keys.map((k) => { const [lat, lon, city, country] = site(k); const w = ti.plan.workouts[k];
+      return { id: `w:${k}`, k, lat, lon, city, country, t: `Op. ${opName(k)}`, sub: `Treino ${label(k)} · ${w.name}`, rgb: opRgb(k), today: k === todayKey, done: weekDone.includes(k), w }; });
+    const [xla, xlo, xci, xco] = site('X');
+    targets.push({ id: 'extras', x: true, lat: xla, lon: xlo, city: xci, country: xco, t: `Op. ${opName('X')}`, sub: `${EXTRA_KEYS.length} treinos extras`, rgb: opRgb('X') });
+    targets.push({ id: 'threat', lat: 73.5, lon: 95, city: 'Base no Ártico', country: 'Sibéria · Rússia', t: 'LETARGO', sub: V.won ? 'Derrubada' : V.confrontReady ? 'Confronto liberado' : `Ameaça · ${V.overall}%`, threat: !V.won, V });
     if (!globe) {
       globe = Globe.create($('#globe'), $('#gLayer'), { reduced, base: [-15.8, -47.9], onSpin: (d, dr) => Sfx.spin(d, dr) });
       $('#gLayer').addEventListener('click', (e) => { const b = e.target.closest('[data-pin]'); if (b) pickTarget(b.dataset.pin, true); });
       $('#gTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-pin]'); if (b) pickTarget(b.dataset.pin, true); });
-      hudTimer();
+      $('#gMiniX').addEventListener('click', () => { $('#gMini').hidden = true; miniOff = true; });
     }
     globe.setMarkers(targets.map((m) => ({ lat: m.lat, lon: m.lon, today: m.today, done: m.done, threat: m.threat, rgb: m.rgb,
-      html: `<button type="button" class="g-pin${m.today ? ' today' : ''}${m.done ? ' done' : ''}${m.threat ? ' threat' : ''}${m.rgb ? ' op' : ''}" style="${m.rgb ? `--c:${m.rgb}` : ''}" data-pin="${m.id}" aria-label="${m.t}, ${m.sub}${m.today ? ', treino de hoje' : ''}${m.done ? ', feito nesta semana' : ''}"><b>${m.t}</b><small>${m.today ? `Hoje · ${m.sub}` : m.done ? 'Cumprida' : m.sub}</small></button>` })));
+      html: `<button type="button" class="g-pin${m.today ? ' today' : ''}${m.done ? ' done' : ''}${m.threat ? ' threat' : ''}${m.rgb ? ' op' : ''}" style="${m.rgb ? `--c:${m.rgb}` : ''}" data-pin="${m.id}" aria-label="${m.city}, ${m.country}: ${m.t}, ${m.sub}${m.today ? ', treino de hoje' : ''}${m.done ? ', feito nesta semana' : ''}"><b>${m.city}</b><small>${m.country} · ${m.t}${m.today ? ' · Hoje' : m.done ? ' · Cumprida' : ''}</small></button>` })));
     $('#gTabs').innerHTML = targets.map((m) => `<button type="button" class="g-tab${m.threat ? ' threat' : ''}${m.rgb ? ' op' : ''}" style="${m.rgb ? `--c:${m.rgb}` : ''}" data-pin="${m.id}" aria-pressed="false"><i aria-hidden="true"></i>${m.k ? opName(m.k) : m.x ? 'Extras' : 'LETARGO'}</button>`).join('');
     if (!reduced) globe.start(); else globe.still();
     pickTarget(selTarget && targets.some((t) => t.id === selTarget) ? selTarget : (todayKey ? `w:${todayKey}` : targets[0].id), false);
@@ -900,20 +901,42 @@
     const ic = V.interception, icNew = ic && s.readIc !== ic.id;
     $('#cMsg').innerHTML = (icNew ? `<div class="c-ic"><p class="r-kind">Transmissão interceptada · ${ic.from}</p><p>Uma mensagem da LETARGO chegou.</p><div class="plan-actions"><button class="btn btn-gold" type="button" data-map="intercept"><span>Decifrar</span><svg class="ic"><use href="#i-arrow"/></svg></button></div></div>` : '') + `<p class="r-kind">Mensagem da equipe</p><p>${msg}</p>${due ? '<div class="plan-actions"><button class="btn btn-gold" type="button" data-map="phase"><span>Troca de fase</span><svg class="ic"><use href="#i-arrow"/></svg></button></div>' : ''}<p class="c-sign">Dir. Vale · Operações</p>`;
   }
-  let globe = null, targets = [], selTarget = null;
-  const SITES = { A: [51.5, -0.13, 'Londres'], B: [-33.92, 18.42, 'Cidade do Cabo'], AB: [51.5, -0.13, 'Londres'], C: [35.68, 139.69, 'Tóquio'], D: [40.71, -74.0, 'Nova York'] };
+  let globe = null, targets = [], selTarget = null, gFocus = '', miniOff = false, typeT = 0;
+  // texto do radar: país, cidade e GPS escritos letra por letra
+  function hudType(m) {
+    const lines = [[$('#hudCountry'), m.country.toUpperCase()], [$('#hudCity'), m.city.toUpperCase()], [$('#hudGps'), `GPS: ${m.lat.toFixed(6)}, ${m.lon.toFixed(6)}`]];
+    clearInterval(typeT);
+    $('#hudLoc').setAttribute('aria-label', `${m.city}, ${m.country}`);
+    if (reduced) { lines.forEach(([el, t]) => { el.textContent = t; }); }
+    else { lines.forEach(([el]) => { el.textContent = ''; }); let i = 0, li = 0; typeT = setInterval(() => { const [el, t] = lines[li]; el.textContent = t.slice(0, ++i); if (i >= t.length) { li++; i = 0; if (li >= lines.length) clearInterval(typeT); } }, 28); }
+    if (!miniOff) { $('#gMini').hidden = false; $('#gMiniT').textContent = 'Localização'; Globe.mini($('#gMiniCv'), m.lat, m.lon); }
+  }
+  // cidades famosas por onde o 007 passou nos filmes: [lat, lon, cidade, país]
+  const BOND = [[51.507, -0.128, 'Londres', 'Reino Unido'], [45.438, 12.335, 'Veneza', 'Itália'], [41.008, 28.978, 'Istambul', 'Turquia'], [-22.906, -43.173, 'Rio de Janeiro', 'Brasil'],
+    [23.113, -82.366, 'Havana', 'Cuba'], [22.198, 113.544, 'Macau', 'China'], [31.230, 121.474, 'Xangai', 'China'], [22.320, 114.169, 'Hong Kong', 'China'], [35.676, 139.650, 'Tóquio', 'Japão'],
+    [13.756, 100.502, 'Bangkok', 'Tailândia'], [24.585, 73.712, 'Udaipur', 'Índia'], [19.433, -99.133, 'Cidade do México', 'México'], [41.903, 12.496, 'Roma', 'Itália'], [48.857, 2.352, 'Paris', 'França'],
+    [43.738, 7.425, 'Monte Carlo', 'Mônaco'], [48.208, 16.373, 'Viena', 'Áustria'], [59.934, 30.335, 'São Petersburgo', 'Rússia'], [52.520, 13.405, 'Berlim', 'Alemanha'], [17.971, -76.793, 'Kingston', 'Jamaica'],
+    [25.048, -77.355, 'Nassau', 'Bahamas'], [25.762, -80.192, 'Miami', 'Estados Unidos'], [29.951, -90.072, 'Nova Orleans', 'Estados Unidos'], [36.170, -115.140, 'Las Vegas', 'Estados Unidos'],
+    [40.713, -74.006, 'Nova York', 'Estados Unidos'], [37.775, -122.419, 'São Francisco', 'Estados Unidos'], [30.044, 31.236, 'Cairo', 'Egito'], [40.667, 16.606, 'Matera', 'Itália'], [43.318, 11.331, 'Siena', 'Itália'],
+    [36.140, -5.353, 'Gibraltar', 'Reino Unido'], [43.263, -2.935, 'Bilbao', 'Espanha'], [40.409, 49.867, 'Baku', 'Azerbaijão'], [35.759, -5.834, 'Tânger', 'Marrocos'], [38.722, -9.139, 'Lisboa', 'Portugal']];
+  // cada operação vai para uma cidade diferente a cada semana; com o tempo, o agente passa por todas
+  const SITE_I = { A: 0, AB: 0, B: 1, C: 2, D: 3, X: 4 };
+  function site(k, d = new Date()) {
+    const wk = Math.floor((weekStart(d).getTime() + 3 * 864e5) / (7 * 864e5)), n = BOND.length;
+    return BOND[(((wk * 5 + (SITE_I[k] || 0) * 7) % n) + n) % n];
+  }
+  const SITES = new Proxy({}, { get: (_, k) => site(String(k)) });
   // cada operação tem codinome e cor própria, como a LETARGO tem o vermelho
   const OPS = { A: ['MARTELO', '111,168,220'], AB: ['MARTELO', '111,168,220'], B: ['BASALTO', '123,196,127'], C: ['TUFÃO', '232,162,74'], D: ['NÚCLEO', '169,142,224'], X: ['RESERVA', '95,201,192'] };
   const opName = (k) => (OPS[k] || OPS.X)[0], opRgb = (k) => (OPS[k] || OPS.X)[1];
   function fmtCoord(lat, lon) { const f = (v, p, n) => `${Math.floor(Math.abs(v))}°${String(Math.round((Math.abs(v) % 1) * 60)).padStart(2, '0')}′${v >= 0 ? p : n}`; return `${f(lat, 'N', 'S')} ${f(lon, 'L', 'O')}`; }
-  function hudTimer() { const c = $('#hudClock'); const up = () => { if (current === 'central') c.textContent = new Date().toLocaleTimeString('pt-BR'); }; up(); setInterval(up, 1000); }
   function pickTarget(id, focus) {
     const m = targets.find((t) => t.id === id); if (!m) return;
     selTarget = id;
     $$('#gLayer .g-pin').forEach((b) => b.classList.toggle('sel', b.dataset.pin === id));
     $$('#gTabs .g-tab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pin === id)));
-    if (focus && globe) globe.focus(m.lat, m.lon);
-    $('#hudCoord').textContent = fmtCoord(m.lat, m.lon); $('#hudOp').textContent = m.k ? `OP·${opName(m.k)}` : m.x ? 'OP·RESERVA' : 'OP·LTG';
+    if (globe && (focus || gFocus !== `${id}@${m.city}`)) { globe.focus(m.lat, m.lon); gFocus = `${id}@${m.city}`; hudType(m); }
+    $('#hudOp').textContent = m.k ? `OP·${opName(m.k)}` : m.x ? 'OP·RESERVA' : 'OP·LTG';
     let body;
     if (m.x) {
       body = `<p class="tg-k">${m.city} · ${fmtCoord(m.lat, m.lon)}</p><h3>${m.t} <span>Treinos extras</span></h3>
@@ -1256,7 +1279,7 @@
     let seed = [...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) % 1000) / 1000;
     let sig = 'M4 22'; for (let i = 0; i < Math.min(9, 3 + name.length); i++) { const x = 10 + i * 11; sig += ` C${x - 4} ${4 + rnd() * 10} ${x + 2} ${30 - rnd() * 6} ${x + 7} ${12 + rnd() * 12}`; } sig += ' q10 -6 22 2';
     const photo = p.photo ? `<img src="${p.photo}" alt="">` : `<svg viewBox="0 0 60 70" class="cred-ph-ph"><circle cx="30" cy="24" r="12"/><path d="M8 70c2-16 11-24 22-24s20 8 22 24"/></svg>`;
-    const base = (plan && ['A', 'AB', 'B', 'C', 'D'].map((k) => plan.workouts[k] && SITES[k]).find(Boolean)) || SITES.A;
+    const base = BOND[0]; // QG em Londres
     const F = (pt, en, v, cls = '') => `<div class="bd-f ${cls}"><dt>${pt}<i>/${en}</i></dt><dd>${v}</dd></div>`;
     const ticks = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, r1 = i % 4 ? 88 : 84; return `M${(100 + Math.cos(a) * r1).toFixed(1)} ${(100 + Math.sin(a) * r1).toFixed(1)}L${(100 + Math.cos(a) * 92).toFixed(1)} ${(100 + Math.sin(a) * 92).toFixed(1)}`; }).join('');
     const emblem = `<svg class="bd-emb" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="bdArc" d="M100 100m-74 0a74 74 0 1 1 148 0a74 74 0 1 1 -148 0"/></defs>
@@ -1380,7 +1403,7 @@
     const ev = plan.week.map((w) => {
       const d = new Date(); d.setDate(d.getDate() + ((w.day - dayIdx(d) + 7) % 7));
       const day = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-      const k0 = w.keys[0], [, , city] = SITES[k0] || SITES.A, V = vil(), lt = V.lts.find((l) => l.key === k0) || V.lts[w.day % V.lts.length];
+      const k0 = w.keys[0], [, , city] = site(k0, d), V = vil(), lt = V.lts.find((l) => l.key === k0) || V.lts[w.day % V.lts.length];
       const who = lt ? lt.id : 'boss', L = ATK_MSG[who], nm = (st2().profile && st2().profile.code) || '';
       const said = L[w.day % L.length].replace(/\{city\}/g, city).replace(/\{name\}/g, nm).replace(' agente ,', ',').replace(/[,;\\]/g, (c) => '\\' + c);
       const title = `LETARGO ataca ${city} · Op. ${opName(k0)} (${w.keys.map((k) => `Treino ${label(k)}`).join(' + ')})`;
