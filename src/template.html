@@ -421,6 +421,11 @@
       <header class="topbar"><h2 id="agTitle">Agente</h2>
         <button class="icon-btn" type="button" data-go="settings" aria-label="Configurações"><svg class="ic"><use href="#i-gear"/></svg></button></header>
       <article class="cred" id="cred" aria-label="Credencial de agente" data-tilt></article>
+      <div class="cred-act">
+        <label class="btn btn-ghost cred-up"><svg class="ic"><use href="#i-agent"/></svg><span id="credUpT">Colocar foto</span><input type="file" id="credFile" accept="image/*" class="sr-only"></label>
+        <button class="btn btn-ghost" type="button" id="credDel" hidden>Remover foto</button>
+      </div>
+      <div class="cred-prog" id="credProg"></div>
       <h3 class="sec-t">Meu plano</h3>
       <section class="ag-plan" id="agPlan"></section>
       <div class="plan-actions">

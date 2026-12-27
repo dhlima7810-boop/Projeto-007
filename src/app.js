@@ -1052,6 +1052,20 @@
   const TEAM = [['Dir. Vale', 'Operações', 'Define as operações da semana e acompanha a sua constância.'],
     ['Ag. Lira', 'Inteligência', 'Lê os seus relatórios de esforço e ajusta repetições e séries.'],
     ['Dra. Sena', 'Equipe médica', 'Lembra: técnica, descanso, comida e sono. Dor não faz parte do treino.']];
+  $('#credFile').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const W = 300, H = 400, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
+      c.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2.6, w, h); URL.revokeObjectURL(url);
+      const s = st2(); s.profile = s.profile || {}; s.profile.photo = c.toDataURL('image/jpeg', 0.82); save2();
+      renderAgent(); toast('Foto colocada na credencial.');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Não deu para abrir essa imagem.'); };
+    img.src = url;
+  });
+  $('#credDel').addEventListener('click', () => { const s = st2(); if (s.profile) delete s.profile.photo; save2(); renderAgent(); toast('Foto removida.'); $('#credFile').focus(); });
   function renderAgent() {
     const s = st2(), p = s.profile || {}, r = rank(), plan = s.plan;
     const since = new Date((hist()[0] && hist()[0].at) || (plan && plan.created) || Date.now());
@@ -1059,17 +1073,37 @@
     const nx = RANKS.find((x) => x[0] > r.total), pv = RANKS.filter((x) => x[0] <= r.total).pop();
     const rp = nx ? (r.total - pv[0]) / (nx[0] - pv[0]) : 1, RC = 2 * Math.PI * 30;
     const bars = Array.from(id + id).map((c, i) => `<i style="width:${1 + (+c % 3)}px;margin-right:${1 + ((+c + i) % 2)}px"></i>`).join('');
-    $('#cred').innerHTML = `<div class="cred-top"><p class="r-kind">Credencial de agente · Nº ${id}</p><span class="cred-chip" aria-hidden="true"></span></div>
-      <div class="cred-mid"><div class="cred-photo" aria-hidden="true"><svg viewBox="0 0 60 70"><circle cx="30" cy="24" r="12"/><path d="M8 70c2-16 11-24 22-24s20 8 22 24"/></svg></div>
-      <div><h3>${p.code ? `Agente ${p.code}` : 'Agente'}</h3><p class="cred-rank">${r.name}</p></div>
-      <div class="cred-gauge" role="img" aria-label="${Math.round(rp * 100)}% do caminho até ${nx ? nx[1] : 'o fim'}"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="g-bg"/><circle cx="36" cy="36" r="30" class="g-fg" style="stroke-dasharray:${RC};stroke-dashoffset:${RC * (1 - rp)}"/></svg><b data-count="${Math.round(rp * 100)}" data-fmt="pct">${Math.round(rp * 100)}%</b></div></div>
-      <dl class="cred-dl">
-        <div><dt>Treinos</dt><dd>${r.total}</dd></div>
-        <div><dt>Plano</dt><dd>${plan ? (plan.custom ? 'Plano completo' : 'Plano gerado') : '—'}</dd></div>
-        <div><dt>Desde</dt><dd>${since.toLocaleDateString('pt-BR')}</dd></div>
-        ${p.age ? `<div><dt>Idade</dt><dd>${p.age} anos</dd></div>` : ''}
-      </dl>
-      <div class="cred-foot"><span class="cred-bar" aria-hidden="true">${bars}</span><span class="c-sign">${r.next}</span></div>`;
+    // credencial no formato de um documento: faixa do órgão, foto, campos, assinatura, chip, holograma e zona de leitura
+    const name = p.code ? String(p.code).toUpperCase() : 'AGENTE';
+    const issued = new Date((plan && plan.created) || Date.now()), valid = new Date(issued); valid.setFullYear(valid.getFullYear() + 2);
+    const dmy = (d) => d.toLocaleDateString('pt-BR');
+    const mrzTxt = (t, n) => (t.normalize('NFD').replace(/[^A-Z0-9]/gi, '').toUpperCase() + '<'.repeat(n)).slice(0, n);
+    const ymd = (d) => String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const mrz = [`ID<007<${mrzTxt(name, 10)}<<${mrzTxt(r.name, 14)}`.padEnd(36, '<').slice(0, 36), `${id}<BRA<${ymd(issued)}<${ymd(valid)}<00${r.total % 10}<<<<<<`.padEnd(36, '<').slice(0, 36)];
+    let seed = [...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) % 1000) / 1000;
+    let sig = 'M4 22'; for (let i = 0; i < Math.min(9, 3 + name.length); i++) { const x = 10 + i * 11; sig += ` C${x - 4} ${4 + rnd() * 10} ${x + 2} ${30 - rnd() * 6} ${x + 7} ${12 + rnd() * 12}`; } sig += ' q10 -6 22 2';
+    const photo = p.photo ? `<img src="${p.photo}" alt="">` : `<svg viewBox="0 0 60 70" class="cred-ph-ph"><circle cx="30" cy="24" r="12"/><path d="M8 70c2-16 11-24 22-24s20 8 22 24"/></svg>`;
+    $('#cred').innerHTML = `<svg class="cred-guil" viewBox="0 0 400 250" preserveAspectRatio="none" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<path d="M0 ${40 + i * 13} ${Array.from({ length: 21 }, (_, j) => `Q${j * 20 + 10} ${40 + i * 13 + (j % 2 ? 9 : -9)} ${j * 20 + 20} ${40 + i * 13}`).join(' ')}"/>`).join('')}<circle cx="330" cy="120" r="70"/><circle cx="330" cy="120" r="52"/><circle cx="330" cy="120" r="34"/></svg>
+      <div class="cred-band"><span class="cred-emb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></span>
+        <span class="cred-org"><b>Serviço de Operações</b><small>Protocolo 007 · Credencial de agente</small></span><span class="cred-cls">Nível ${Math.min(7, 1 + RANKS.filter((x) => x[0] <= r.total).length)}</span></div>
+      <div class="cred-body">
+        <div class="cred-photo${p.photo ? ' has' : ''}">${photo}<i class="cred-seal" aria-hidden="true"></i></div>
+        <dl class="cred-dl">
+          <div class="w2"><dt>Nome de código</dt><dd class="cred-name">${name}</dd></div>
+          <div class="w2"><dt>Patente</dt><dd class="cred-rank">${r.name}</dd></div>
+          <div><dt>Nº</dt><dd class="mono">007-${id}</dd></div>
+          <div><dt>Treinos</dt><dd class="mono">${String(r.total).padStart(3, '0')}</dd></div>
+          <div><dt>Emissão</dt><dd class="mono">${dmy(issued)}</dd></div>
+          <div><dt>Validade</dt><dd class="mono">${dmy(valid)}</dd></div>
+        </dl>
+        <div class="cred-side"><span class="cred-chip" aria-hidden="true"></span><div class="cred-ghost" aria-hidden="true">${p.photo ? `<img src="${p.photo}" alt="">` : ''}</div></div>
+      </div>
+      <div class="cred-sigrow"><span class="cred-sigbox"><svg class="cred-sig" viewBox="0 0 120 34" aria-hidden="true"><path d="${sig}"/></svg><small>Assinatura do agente</small></span><span class="cred-stamp" aria-hidden="true">Ultrassecreto</span></div>
+      <div class="cred-mrz" aria-hidden="true">${mrz.map((l) => `<span>${l.replace(/</g, '&lt;')}</span>`).join('')}</div>`;
+    $('#cred').setAttribute('aria-label', `Credencial de agente: ${name}, ${r.name}, número 007-${id}, ${r.total} treinos, válida até ${dmy(valid)}${p.photo ? ', com foto' : ''}`);
+    $('#credUpT').textContent = p.photo ? 'Trocar foto' : 'Colocar foto'; $('#credDel').hidden = !p.photo;
+    $('#credProg').innerHTML = `<p class="infl-lbl"><span>${nx ? `Rumo a ${nx[1]}` : 'Patente máxima'} · ${r.next}</span><b>${Math.round(rp * 100)}%</b></p><div class="tile-bar"><i style="transform:scaleX(${rp})"></i></div>`;
+    void bars; void RC;
     if (plan) {
       const ph = plan.phase || 1, due = Fases.due(plan);
       $('#agPlan').innerHTML = `<p><b>${plan.custom ? 'Plano completo' : 'Plano gerado'}</b> · ${plan.week.map((w) => `${Planner.DAY_SHORT[w.day]} ${w.keys.map(label).join('+')}`).join(' · ')} · ${timeTxt()}</p>
