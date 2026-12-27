@@ -6528,7 +6528,15 @@ const Opening = (() => {
   window.__p007 = { go, S, st2, Planner, Opening, Figure, openSheet };
   // instalável e offline quando servido por http(s); aberto como arquivo, já funciona sem internet
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    // versão nova: o app procura atualização ao abrir e, quando chega, recarrega sozinho (menos no meio de um treino)
+    const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadCtl || reloaded) return;
+      if (['opening', 'central', 'agent', 'settings', 'trainings', 'library', 'progress', 'threat'].includes(current)) { reloaded = true; location.reload(); }
+      else toast('Versão nova do app pronta. Feche e abra de novo para usar.');
+    });
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {}));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });
   }
   // dados já existentes: a abertura continua sendo a porta de entrada
 })();
