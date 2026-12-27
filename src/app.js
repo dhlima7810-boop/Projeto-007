@@ -82,7 +82,7 @@
   /* ---------- abertura ---------- */
   const card = $('#titleCard'), skipBtn = $('#skipBtn');
   function showTitle() { card.classList.add('show'); skipBtn.hidden = true; $('#startBtn').focus({ preventScroll: true }); }
-  Opening.init($('#stage'), (skipped) => { showTitle(); });
+  Opening.init($('#stage'), (skipped) => { showTitle(); }, (b) => { try { Sfx.opening(b); } catch (_) {} });
   if (reduced) { Opening.still(Opening.T.title + 1); showTitle(); } else { Opening.play(); }
   skipBtn.addEventListener('click', () => Opening.skip());
   addEventListener('keydown', (e) => { if (current === 'opening' && !Opening.isDone() && (e.key === 'Escape' || e.key === 'Enter')) Opening.skip(); });
@@ -606,6 +606,16 @@
           } catch (_) {}
         };
       })(),
+      // abertura: sistema ligando, contagem, clarão, carimbo e páginas
+      opening: (b) => play((c) => {
+        if (b === 'boot') { tone(c, { f: 60, f2: 900, type: 'sawtooth', d: 0.5, v: 0.03 }); noise(c, { d: 0.3, v: 0.06, lp: 3000 }); }
+        if (b === 'auth') { [0, 0.09, 0.18].forEach((at, i) => tone(c, { f: [1320, 1568, 2093][i], type: 'square', at, d: 0.07, v: 0.025, a: 0.001 })); }
+        if (b === 'c3' || b === 'c2' || b === 'c1') { const f = { c3: 70, c2: 75, c1: 82 }[b]; tone(c, { f: f * 1.6, f2: f * 0.6, d: 0.45, v: 0.32, a: 0.002 }); noise(c, { d: 0.25, v: 0.18, lp: 600 }); tone(c, { f: 1200, type: 'triangle', d: 0.06, v: 0.03, a: 0.001 }); }
+        if (b === 'zero') { tone(c, { f: 110, f2: 30, d: 1.3, v: 0.45, a: 0.002 }); noise(c, { d: 1.0, v: 0.4, lp: 1200 }); tone(c, { f: 392, at: 0.05, d: 1.8, v: 0.03, type: 'triangle' }); tone(c, { f: 587, at: 0.05, d: 1.8, v: 0.025, type: 'triangle' }); }
+        if (b === 'stamp') { tone(c, { f: 160, f2: 50, d: 0.25, v: 0.35, a: 0.001 }); noise(c, { d: 0.18, v: 0.35, lp: 1800 }); }
+        if (b === 'flip1' || b === 'flip2') noise(c, { d: 0.22, v: 0.12, lp: 4000 });
+        if (b === 'close') tone(c, { f: 220, f2: 880, type: 'sine', d: 0.5, v: 0.05 });
+      }),
       // toque nos botões: clique bem baixo
       click: () => { if (!prefs().clicks) return; const c = ctx(); if (c) try { tone(c, { f: 1800, f2: 900, type: 'square', d: 0.03, v: 0.018, a: 0.001 }); } catch (_) {} }
     };
@@ -1475,6 +1485,15 @@
   }
 
   // abrir o app direto na Central, se a pessoa preferir pular a abertura
+  (() => { // dados do agente para o dossiê da abertura
+    try {
+      const s = st2(), pr = s.profile || {}, ti = todayInfo();
+      let op = null, rgb = '184,154,85', mission = 'Dia de descanso · recuperação', city = '';
+      if (ti && ti.slot) { const k = ti.slot.keys[0], w = ti.plan.workouts[k]; op = opName(k); rgb = opRgb(k); mission = `Treino ${label(k)} · ${w ? w.name : ''} · ${timeTxt()}`; city = (SITES[k] || [])[2] || ''; }
+      else if (!ti) mission = 'Recrutamento · monte o seu plano';
+      Opening.setData({ code: pr.code || 'Recruta', rank: rank().name, photo: pr.photo || null, op, opRgb: rgb, mission, city, date: new Date().toLocaleDateString('pt-BR') });
+    } catch (_) {}
+  })();
   if (prefs().skip && st2().plan) { Opening.stop(); reveal('central'); }
 
   /* ---------- progresso ---------- */

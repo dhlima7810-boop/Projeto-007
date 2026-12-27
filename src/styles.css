@@ -1318,3 +1318,14 @@ html[data-theme="light"] .bd-top i, html[data-theme="light"] .bd-top b { backgro
 html[data-theme="light"] .boss-face, html[data-theme="light"] .lt-face { box-shadow: 0 0 0 1px rgba(200,87,75,.35); }
 html[data-theme="light"] .tarja { background-image: linear-gradient(180deg, #2a2a2a, #111); }
 
+
+/* ===== abertura: título com impacto ===== */
+.title-card.show .wm-num { animation: wmSlam 1.1s cubic-bezier(.2,1.4,.3,1) both; }
+.title-card.show .wm-top { animation: wmTrack 1.4s var(--out) both; }
+.title-card.show .tagline { animation: wmUp .9s var(--out) .45s both; }
+.title-card.show .subline { animation: wmUp .9s var(--out) .65s both; }
+.title-card.show #startBtn { animation: wmUp .9s var(--out) .85s both; }
+@keyframes wmSlam { 0% { transform: scale(2.6); opacity: 0; filter: blur(14px); } 50% { opacity: 1; filter: blur(0) brightness(1.9) drop-shadow(0 0 24px rgba(255,230,170,.9)); } 100% { transform: scale(1); opacity: 1; filter: none; } }
+@keyframes wmTrack { 0% { letter-spacing: 1.2em; opacity: 0; } 100% { opacity: 1; } }
+@keyframes wmUp { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .title-card.show .wm-num, .title-card.show .wm-top, .title-card.show .tagline, .title-card.show .subline, .title-card.show #startBtn { animation: none; } }
