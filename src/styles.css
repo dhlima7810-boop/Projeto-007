@@ -1329,3 +1329,10 @@ html[data-theme="light"] .tarja { background-image: linear-gradient(180deg, #2a2
 @keyframes wmTrack { 0% { letter-spacing: 1.2em; opacity: 0; } 100% { opacity: 1; } }
 @keyframes wmUp { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .title-card.show .wm-num, .title-card.show .wm-top, .title-card.show .tagline, .title-card.show .subline, .title-card.show #startBtn { animation: none; } }
+
+/* ===== trocar codinome ===== */
+.cred-code { margin: 4px 0 14px; display: grid; gap: 8px; }
+.cred-code[hidden] { display: none; }
+.cred-code label { font-family: var(--cond); letter-spacing: .14em; text-transform: uppercase; font-size: .82rem; color: var(--gold-hi); }
+.cred-code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cred-code-row input { flex: 1 1 180px; min-width: 0; }

@@ -430,7 +430,12 @@
       <div class="cred-act">
         <label class="btn btn-ghost cred-up"><svg class="ic"><use href="#i-agent"/></svg><span id="credUpT">Colocar foto</span><input type="file" id="credFile" accept="image/*" class="sr-only"></label>
         <button class="btn btn-ghost" type="button" id="credDel" hidden>Remover foto</button>
+        <button class="btn btn-ghost" type="button" id="credCodeBtn" aria-expanded="false" aria-controls="credCodeForm">Trocar codinome</button>
       </div>
+      <form class="cred-code" id="credCodeForm" hidden>
+        <label for="credCodeIn">Novo codinome</label>
+        <div class="cred-code-row"><input id="credCodeIn" class="big-input" type="text" maxlength="14" autocomplete="nickname" placeholder="Nome de código" required><button class="btn btn-gold" type="submit"><span>Salvar</span></button><button class="btn btn-ghost" type="button" id="credCodeCancel">Cancelar</button></div>
+      </form>
       <div class="cred-prog" id="credProg"></div>
       <h3 class="sec-t">Meu plano</h3>
       <section class="ag-plan" id="agPlan"></section>

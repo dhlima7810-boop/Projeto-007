@@ -1355,6 +1355,13 @@ html[data-theme="light"] .tarja { background-image: linear-gradient(180deg, #2a2
 @keyframes wmUp { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .title-card.show .wm-num, .title-card.show .wm-top, .title-card.show .tagline, .title-card.show .subline, .title-card.show #startBtn { animation: none; } }
 
+/* ===== trocar codinome ===== */
+.cred-code { margin: 4px 0 14px; display: grid; gap: 8px; }
+.cred-code[hidden] { display: none; }
+.cred-code label { font-family: var(--cond); letter-spacing: .14em; text-transform: uppercase; font-size: .82rem; color: var(--gold-hi); }
+.cred-code-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cred-code-row input { flex: 1 1 180px; min-width: 0; }
+
 </style>
 </head>
 <body>
@@ -1768,7 +1775,12 @@ html[data-theme="light"] .tarja { background-image: linear-gradient(180deg, #2a2
       <div class="cred-act">
         <label class="btn btn-ghost cred-up"><svg class="ic"><use href="#i-agent"/></svg><span id="credUpT">Colocar foto</span><input type="file" id="credFile" accept="image/*" class="sr-only"></label>
         <button class="btn btn-ghost" type="button" id="credDel" hidden>Remover foto</button>
+        <button class="btn btn-ghost" type="button" id="credCodeBtn" aria-expanded="false" aria-controls="credCodeForm">Trocar codinome</button>
       </div>
+      <form class="cred-code" id="credCodeForm" hidden>
+        <label for="credCodeIn">Novo codinome</label>
+        <div class="cred-code-row"><input id="credCodeIn" class="big-input" type="text" maxlength="14" autocomplete="nickname" placeholder="Nome de código" required><button class="btn btn-gold" type="submit"><span>Salvar</span></button><button class="btn btn-ghost" type="button" id="credCodeCancel">Cancelar</button></div>
+      </form>
       <div class="cred-prog" id="credProg"></div>
       <h3 class="sec-t">Meu plano</h3>
       <section class="ag-plan" id="agPlan"></section>
@@ -5889,6 +5901,20 @@ const Opening = (() => {
       e.target.value = '';
       toast(err.message === 'heic' ? 'Essa foto está em HEIC, que o navegador não abre. Use um print da foto ou mude a câmera para JPG.' : 'Não deu para abrir essa imagem. Tente outra foto ou um print dela.');
     }
+  });
+  // trocar o codinome
+  function codeForm(open) {
+    const f = $('#credCodeForm'); f.hidden = !open; $('#credCodeBtn').setAttribute('aria-expanded', String(open));
+    if (open) { const p = st2().profile || {}; $('#credCodeIn').value = p.code && p.code !== 'Agente' ? p.code : ''; $('#credCodeIn').focus(); $('#credCodeIn').select(); } else $('#credCodeBtn').focus();
+  }
+  $('#credCodeBtn').addEventListener('click', () => codeForm($('#credCodeForm').hidden));
+  $('#credCodeCancel').addEventListener('click', () => codeForm(false));
+  $('#credCodeForm').addEventListener('keydown', (e) => { if (e.key === 'Escape') codeForm(false); });
+  $('#credCodeForm').addEventListener('submit', (e) => {
+    e.preventDefault(); const v = $('#credCodeIn').value.trim().replace(/\s+/g, ' ').slice(0, 14);
+    if (!v) { toast('Escreva um codinome.'); $('#credCodeIn').focus(); return; }
+    const s = st2(); s.profile = s.profile || {}; s.profile.code = v; save2();
+    codeForm(false); renderAgent(); toast(`Codinome trocado: Agente ${v}.`);
   });
   $('#credDel').addEventListener('click', () => { const s = st2(); if (s.profile) delete s.profile.photo; save2(); renderAgent(); toast('Foto removida.'); $('#credFile').focus(); });
   function renderAgent() {

@@ -1224,6 +1224,20 @@
       toast(err.message === 'heic' ? 'Essa foto está em HEIC, que o navegador não abre. Use um print da foto ou mude a câmera para JPG.' : 'Não deu para abrir essa imagem. Tente outra foto ou um print dela.');
     }
   });
+  // trocar o codinome
+  function codeForm(open) {
+    const f = $('#credCodeForm'); f.hidden = !open; $('#credCodeBtn').setAttribute('aria-expanded', String(open));
+    if (open) { const p = st2().profile || {}; $('#credCodeIn').value = p.code && p.code !== 'Agente' ? p.code : ''; $('#credCodeIn').focus(); $('#credCodeIn').select(); } else $('#credCodeBtn').focus();
+  }
+  $('#credCodeBtn').addEventListener('click', () => codeForm($('#credCodeForm').hidden));
+  $('#credCodeCancel').addEventListener('click', () => codeForm(false));
+  $('#credCodeForm').addEventListener('keydown', (e) => { if (e.key === 'Escape') codeForm(false); });
+  $('#credCodeForm').addEventListener('submit', (e) => {
+    e.preventDefault(); const v = $('#credCodeIn').value.trim().replace(/\s+/g, ' ').slice(0, 14);
+    if (!v) { toast('Escreva um codinome.'); $('#credCodeIn').focus(); return; }
+    const s = st2(); s.profile = s.profile || {}; s.profile.code = v; save2();
+    codeForm(false); renderAgent(); toast(`Codinome trocado: Agente ${v}.`);
+  });
   $('#credDel').addEventListener('click', () => { const s = st2(); if (s.profile) delete s.profile.photo; save2(); renderAgent(); toast('Foto removida.'); $('#credFile').focus(); });
   function renderAgent() {
     const s = st2(), p = s.profile || {}, r = rank(), plan = s.plan;
